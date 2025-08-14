@@ -203,14 +203,9 @@ vec2 impulseDirectionEncoded(vec4 targetCell, vec4 incomingCell) {
 }
 
 int mixRule(int a, int b) {
-    if (a == b) return a;
+    if (a == b) return -1;
 
-    bool aFluid = (u_flags[a] & 1) != 0;
-    bool bFluid = (u_flags[b] & 1) != 0;
-    if (aFluid && bFluid) {
-        // Fluide/Gase mischen: schwerer Typ dominiert (einfaches Modell)
-        return getMass(float(a)) >= getMass(float(b)) ? a : b;
-    }
+
 
     // Beispielhafte Reaktionen (leicht erweiterbar)
     if ((a == FIRE && b == WATER) || (a == WATER && b == FIRE)) return int(STEAM);
@@ -277,7 +272,19 @@ void main() {
         return;
     }
 
+    //mixing from somewhere
+    if (canMix(tBest, hereType)) {
+        int mixed = applyMix(tBest, hereType);
+        fragColor = vec4(float(mixed) / 255.0, here.g, 0.5, 0.5);
+        return;
+    }
+
     if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
+        if(canMix(hereType, targetType)){
+            //remove this
+            fragColor = vec4(tBest / 255.0, teamBest / 255.0, 0.5, 0.5);
+            return;
+        }
         fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
         return;
     }
@@ -286,11 +293,5 @@ void main() {
         return;
     }
     
-    //TODO: pot mixture here inside
-    if (!canMix(tBest, hereType)) {
-        fragColor = vec4(hereType / 255.0, hereType / 255.0, here.b, here.a);
-    } else {
-        int mixed = applyMix(tBest, hereType);
-        fragColor = vec4(float(mixed) / 255.0, here.g, 0.5, 0.5);
-    }
+
 }
