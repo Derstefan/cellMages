@@ -137,22 +137,6 @@ void main() {
         }
     }
 
-    // Geschwindigkeiten für neue Zelltypen setzen
-    if (newType != cellType) {
-        if (newType == float(SAND)) {
-           // newVelocityY = -0.1; // Sand fällt nach unten
-        } else if (newType == float(WATER)) {
-           // newVelocityY = -0.05; // Wasser fließt nach unten
-        } else if (newType == float(STEAM)) {
-           // newVelocityY = 0.1; // Dampf steigt auf
-        } else if (newType == float(FIRE)) {
-           // newVelocityY = 0.05; // Feuer steigt auf
-           // newVelocityX = 0.0; // Horizontale Bewegung wird vom Bewegungs-Shader berechnet
-        } else if (newType == float(WIND)) {
-           // newVelocityX = 0.1; // Wind bewegt sich horizontal
-        }
-    }
-
     // Neuen Zustand in die Farbkanäle packen und ausgeben
     fragColor = vec4(
         newType / 255.0,                    // R: Typ

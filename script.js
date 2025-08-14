@@ -148,7 +148,7 @@ async function init() {
             const cellType = Math.floor(Math.random() * 8);
 
             // Zufällige Team-ID (0-255)
-            const teamId = Math.floor(Math.random() * 256);
+            const teamId = Math.floor(Math.random() * 7);
 
             // Diskrete 9 Richtungen (none + 8 Nachbarn)
             const dirs = [

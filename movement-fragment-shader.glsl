@@ -20,6 +20,7 @@ out vec4 fragColor;
 #define WOOD 5
 #define STONE 6
 #define WIND 7
+#define WIZARD 8
 
 #define MAX_TYPES 8
 
@@ -99,40 +100,24 @@ vec2 desiredStep(vec4 cell) {
     return vec2(sign(v.x), sign(v.y));
 }
 
-// --------------------------------------------
-// Strömung: Ziel mit geringstem Widerstand
-// --------------------------------------------
+// Hinweis: Fluid-spezifische Zielauswahl entfernt
 
-float resistanceAt(vec2 pos) {
-    if (outOfBounds(pos)) return 1e6;
-    vec4 c = readCellAt(pos);
-    float t = getTypeId(c);
-    if (t == float(DEATH)) return 0.0; // frei bevorzugt
-    return getMass(t);
+
+
+
+bool cellsHaveSameType(vec4 a, vec4 b) {
+    return getTypeId(a) == getTypeId(b);
 }
 
-void perpendiculars(vec2 step, out vec2 leftP, out vec2 rightP) {
-    leftP = vec2(-step.y, step.x);
-    rightP = vec2(step.y, -step.x);
+bool cellsHaveSameDirection(vec4 a, vec4 b) {
+    vec2 da = desiredStep(a);
+    vec2 db = desiredStep(b);
+    if (length(da) < 0.5 || length(db) < 0.5) return false;
+    return (abs(da.x - db.x) < 0.5 && abs(da.y - db.y) < 0.5);
 }
 
-vec2 chooseBestDestination(vec2 pos, vec4 cell) {
-    float t = getTypeId(cell);
-    vec2 step = desiredStep(cell);
-    if (length(step) < 0.5) return pos;
-    vec2 primary = pos + step;
-    if (!isFluidOrGas(t)) return primary;
-
-    vec2 lp, rp; perpendiculars(step, lp, rp);
-    vec2 leftAdj = primary + lp;
-    vec2 rightAdj = primary + rp;
-    float rPrim = resistanceAt(primary);
-    float rLeft = resistanceAt(leftAdj);
-    float rRight = resistanceAt(rightAdj);
-    float bestR = rPrim; vec2 best = primary;
-    if (rLeft < bestR) { bestR = rLeft; best = leftAdj; }
-    if (rRight < bestR) { bestR = rRight; best = rightAdj; }
-    return best;
+bool cellsHaveSameTypeAndDirection(vec4 a, vec4 b) {
+    return cellsHaveSameType(a, b) && cellsHaveSameDirection(a, b);
 }
 
 // --------------------------------------------
@@ -151,7 +136,7 @@ int collectCandidates(vec2 targetPos, out vec2 candPos[8], out vec4 candCell[8])
             if (nt <= float(DEATH) || nt >= float(MAX_TYPES)) continue;
             vec2 step = desiredStep(ncell);
             if (length(step) < 0.5) continue;
-            vec2 dest = chooseBestDestination(npos, ncell);
+            vec2 dest = npos + desiredStep(ncell);
             if (abs(dest.x - targetPos.x) < 0.5 && abs(dest.y - targetPos.y) < 0.5) {
                 candPos[count] = npos;
                 candCell[count] = ncell;
@@ -164,19 +149,30 @@ int collectCandidates(vec2 targetPos, out vec2 candPos[8], out vec4 candCell[8])
 }
 
 // --------------------------------------------
-// Verlassen die Zelle? (einfach: Ziel != eigene Position)
+// Kandidaten-Priorität bestimmen (einfach: kleinste Byte-ID gewinnt)
 // --------------------------------------------
 
-bool isLeaving(vec2 pos) {
-    vec4 c = readCellAt(pos);
-    float t = getTypeId(c);
-    if (t <= float(DEATH) || t >= float(MAX_TYPES)) return false;
-    vec2 step = desiredStep(c);
-    if (length(step) < 0.5) return false;
-    vec2 dest = chooseBestDestination(pos, c);
-    if (outOfBounds(dest)) return false;
-    return (abs(dest.x - pos.x) > 0.5 || abs(dest.y - pos.y) > 0.5);
+// Funktionsprototyp, da unten definiert
+bool canMix(float ta, float tb);
+
+int selectHighestPriorityCandidate(
+    vec2 targetPos,
+    vec4 targetCell,
+    vec2 candPos[8],
+    vec4 candCell[8],
+    int n
+) {
+    int best = 0;
+    int bestType = 9999;
+    for (int i = 0; i < 8; i++) {
+        if (i >= n) break;
+        int tCand = int(getTypeId(candCell[i]));
+        if (tCand < bestType) { bestType = tCand; best = i; }
+    }
+    return best;
 }
+
+
 
 // --------------------------------------------
 // Impuls/Momentum und Mischen (erweiterbar)
@@ -185,6 +181,25 @@ bool isLeaving(vec2 pos) {
 vec2 momentumDir(float m1, vec2 v1, float m2, vec2 v2) {
     vec2 sum = v1 * m1 + v2 * m2;
     return normalizeDiscrete(sum);
+}
+
+// Liefert die resultierende Impulsrichtung zweier Zellen (ziel, kandidat)
+// - Verwendet die Massen (aus Typ) als Gewichte
+// - Fällt auf die ankommende Richtung zurück, wenn der Kandidat keine Bewegung hat
+vec2 impulseDirection(vec4 targetCell, vec4 incomingCell) {
+	float targetType = getTypeId(targetCell);
+	float incomingType = getTypeId(incomingCell);
+	vec2 vTarget = desiredStep(targetCell);
+	vec2 vIncoming = desiredStep(incomingCell);
+	vec2 dir = momentumDir(getMass(targetType), vTarget, getMass(incomingType), vIncoming);
+	if (length(vIncoming) < 0.5) dir = vIncoming;
+	return dir;
+}
+
+// Wie oben, aber bereits kodiert für die Ausgabe in die Kanäle B/A
+vec2 impulseDirectionEncoded(vec4 targetCell, vec4 incomingCell) {
+	vec2 dir = impulseDirection(targetCell, incomingCell);
+	return encodeDir(dir);
 }
 
 int mixRule(int a, int b) {
@@ -216,84 +231,66 @@ int applyMix(float ta, float tb) { return mixRule(int(ta), int(tb)); }
 void main() {
     vec2 pos = gl_FragCoord.xy;
     vec4 here = readCellAt(pos);
+    vec4 target = readCellAt(pos + desiredStep(here));
     float hereType = getTypeId(here);
 
     vec2 candPos[8];
     vec4 candCell[8];
     int n = collectCandidates(pos, candPos, candCell);
+    bool isDeath = hereType == float(DEATH);
+    bool sameTypeAndDirectionForward = cellsHaveSameTypeAndDirection(here, target);
+    float targetType = getTypeId(target);
+    bool isDeathTarget = targetType == float(DEATH);
 
-    // 1) Frei oder wird frei (DEATH oder Ziel verlässt sich): Kandidaten landen hier
-    if (hereType == float(DEATH) || isLeaving(pos)) {
-        if (n == 0) {
-            fragColor = vec4(0.0, 0.0, 0.5, 0.5);
+
+    // no candidates
+    if(n == 0){
+        if(isDeath){
+            fragColor = here;
             return;
         }
-
-        // Gewinner: höchster Impuls (Masse; Schrittbetrag ist immer 1)
-        int best = 0; float bestScore = -1.0;
-        for (int i = 0; i < 8; i++) {
-            if (i >= n) break;
-            float t = getTypeId(candCell[i]);
-            float score = getMass(t);
-            if (score > bestScore) { bestScore = score; best = i; }
-        }
-        // Richtung auf Ziel setzen (fließen in Richtung geringsten Widerstands)
-        float tBest = getTypeId(candCell[best]);
-        float teamBest = getTeamId(candCell[best]);
-        vec2 flowDir = normalizeDiscrete(pos - candPos[best]);
-        vec2 enc = encodeDir(flowDir);
-              //  if (isFluidOrGas(float(hereType))) {
-            //random direction
-            vec2 dir = randomDir(flowDir);
-            enc = encodeDir(dir);
-        //}
-        fragColor = vec4(tBest / 255.0, teamBest / 255.0, enc.x, enc.y);
-        return;
-    }
-
-    // 2) Belegt und bleibt belegt: Kollision => Impuls + ggf. Mischen
-    if (n == 0) {
-        fragColor = here; // nichts kommt an
-        return;
-    }
-
-    // Dominanter ankommender Kandidat (höchste Masse)
-    int k = 0; float maxM = -1.0;
-    for (int i = 0; i < 8; i++) {
-        if (i >= n) break;
-        float m = getMass(getTypeId(candCell[i]));
-        if (m > maxM) { maxM = m; k = i; }
-    }
-
-    float incType = getTypeId(candCell[k]);
-
-    // a) Falls nicht mischbar: keine Bewegung, stoppen
-    if (!canMix(incType, hereType)) {
-        if (isFluidOrGas(float(hereType))) {
-            //random direction
-            vec2 dir = vec2(random(pos) - 0.5, random(pos) - 0.5);
-            dir = normalize(dir);
-            vec2 enc = encodeDir(dir);
-            fragColor = vec4(incType / 255.0, here.g, enc.x, enc.y);
+        if(sameTypeAndDirectionForward){
+            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
             return;
         }
-        fragColor = here;
+        if(isDeathTarget){
+            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+            return;
+        }
+        if(!cellsHaveSameDirection(here, target)){
+            fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
+            return;
+        }
+        fragColor = vec4(hereType / 255.0, here.g,  0.5,  0.5);
         return;
     }
 
-    // b) Mischbar: Mischtyp bestimmen und Impuls aus here + Kandidat berechnen
-    int mixed = applyMix(incType, hereType);
-    vec2 vHere = desiredStep(here);
-    vec2 vInc = desiredStep(candCell[k]);
-    vec2 dir = momentumDir(getMass(hereType), vHere, getMass(incType), vInc);
-    // Fluide/Gase: setze Richtung bevorzugt entlang der ankommenden Flussrichtung
-    if (isFluidOrGas(float(mixed))) {
-        vec2 incDir = vInc;
-        if (length(incDir) < 0.5) incDir = dir;
-        dir = incDir;
-    }
-    vec2 enc = encodeDir(dir);
+    // some candidates (n>0)
+    int best = selectHighestPriorityCandidate(pos, here, candPos, candCell, n);
+    float tBest = getTypeId(candCell[best]);
+    float teamBest = getTeamId(candCell[best]);
+    
+    bool sameTypeAndDirectionBackward = cellsHaveSameTypeAndDirection(candCell[best], here);
 
-    // Team: behalte das Ziel-Team (einfaches Modell)
-    fragColor = vec4(float(mixed) / 255.0, here.g, enc.x, enc.y);
+    if (isDeath) {
+        fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+        return;
+    }
+
+    if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
+        fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
+        return;
+    }
+    if(sameTypeAndDirectionBackward){
+        fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+        return;
+    }
+    
+    //TODO: pot mixture here inside
+    if (!canMix(tBest, hereType)) {
+        fragColor = vec4(hereType / 255.0, hereType / 255.0, here.b, here.a);
+    } else {
+        int mixed = applyMix(tBest, hereType);
+        fragColor = vec4(float(mixed) / 255.0, here.g, 0.5, 0.5);
+    }
 }
