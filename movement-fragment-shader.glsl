@@ -202,17 +202,37 @@ vec2 impulseDirectionEncoded(vec4 targetCell, vec4 incomingCell) {
 	return encodeDir(dir);
 }
 
+// --------------------------------------------
+// Kommutative Mix-Regeln: zentral, konstantes Array
+// --------------------------------------------
+struct MixRuleDef {
+    int a;
+    int b;
+    int resultType;
+};
+
+const int NUM_MIX_RULES = 4;
+const MixRuleDef MIX_RULES[NUM_MIX_RULES] = MixRuleDef[NUM_MIX_RULES](
+    MixRuleDef(FIRE, WATER, STEAM),
+    MixRuleDef(FIRE, SAND,  STONE),
+    MixRuleDef(WIND, SAND,  SAND),
+    MixRuleDef(WIND, WOOD,  WOOD)
+);
+
 int mixRule(int a, int b) {
     if (a == b) return -1;
 
+    // Kommutativ: sortiere das Paar (kleinerer Typ zuerst)
+    int x = a;
+    int y = b;
+    if (y < x) { int t = x; x = y; y = t; }
 
-
-    // Beispielhafte Reaktionen (leicht erweiterbar)
-    if ((a == FIRE && b == WATER) || (a == WATER && b == FIRE)) return int(STEAM);
-    if ((a == FIRE && b == SAND) || (a == SAND && b == FIRE)) return int(STONE);
-    if ((a == WIND && b == SAND) || (a == SAND && b == WIND)) return int(SAND);
-    if ((a == WIND && b == WOOD) || (a == WOOD && b == WIND)) return int(WOOD);
-
+    // Nachschlagen in der konstanten Regel-Tabelle
+    for (int i = 0; i < NUM_MIX_RULES; i++) {
+        if (MIX_RULES[i].a == x && MIX_RULES[i].b == y) {
+            return MIX_RULES[i].resultType;
+        }
+    }
     return -1; // kein Mix
 }
 
@@ -253,6 +273,7 @@ void main() {
             return;
         }
         if(!cellsHaveSameDirection(here, target)){
+            //TODO: direction impulse
             fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
             return;
         }
@@ -281,10 +302,11 @@ void main() {
 
     if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
         if(canMix(hereType, targetType)){
-            //remove this
             fragColor = vec4(tBest / 255.0, teamBest / 255.0, 0.5, 0.5);
             return;
         }
+        //TODO: direction impulse
+
         fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
         return;
     }

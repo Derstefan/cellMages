@@ -239,8 +239,6 @@ async function init() {
         if (pressed.has('ArrowLeft')) wizard.dir = { x: -1, y: 0 };
         if (pressed.has('ArrowRight')) wizard.dir = { x: 1, y: 0 };
 
-        // Wizard wird nicht in die Sim-Textur geschrieben (kein Trace)
-        console.log(wizard, moveX, moveY);
 
         // Simulationsschritt (nur wenn Intervall abgelaufen)
         if (Date.now() - lastUpdateTime > simulationInterval) {
