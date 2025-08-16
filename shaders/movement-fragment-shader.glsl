@@ -7,7 +7,7 @@ uniform sampler2D u_texture;
 uniform vec2 u_resolution;
 // State-Uniforms (erweiterbar – hier 8, aber Logik ist generisch)
 uniform float u_masses[8];
-uniform int u_flags[8];
+uniform int u_type[8];
 
 out vec4 fragColor;
 
@@ -55,10 +55,47 @@ float getMass(float typeId) {
     return u_masses[ti];
 }
 
-bool isFluidOrGas(float typeId) {
+bool isFluid(float typeId) {
     int ti = int(typeId);
     if (ti < 0 || ti >= MAX_TYPES) return false;
-    return (u_flags[ti] & 1) != 0; // FLAG_FLUID_OR_GAS
+    return u_type[ti] == 2;
+}
+
+bool isGas(float typeId) {
+    int ti = int(typeId);
+    if (ti < 0 || ti >= MAX_TYPES) return false;
+    return u_type[ti] == 3;
+}
+
+bool isSolid(float typeId) {
+    int ti = int(typeId);
+    if (ti < 0 || ti >= MAX_TYPES) return false;
+    return u_type[ti] == 1;
+}
+
+int getPhase(float typeId) {
+    int ti = int(typeId);
+    if (ti < 0 || ti >= MAX_TYPES) return 0;
+    return u_type[ti];
+}
+
+bool isTighter(float typeId1, float typeId2) {
+    int ti1 = int(typeId1);
+    int ti2 = int(typeId2);
+    
+    // Sicherheitsprüfung
+    if (ti1 < 0 || ti1 >= MAX_TYPES || ti2 < 0 || ti2 >= MAX_TYPES) return false;
+    
+    // Feste Materie ist "fester" als flüssige
+    if (u_type[ti1] == 1 && u_type[ti2] == 2) return true;
+    // Flüssige Materie ist "fester" als gasförmige
+    if (u_type[ti1] == 2 && u_type[ti2] == 3) return true;
+    // Feste Materie ist "fester" als gasförmige
+    if (u_type[ti1] == 1 && u_type[ti2] == 3) return true;
+
+    if (u_type[ti1] == u_type[ti2]) return getMass(typeId1) > getMass(typeId2);
+    
+    return false;
 }
 
 float decodeDir1(float c) { return c < 0.25 ? -1.0 : (c > 0.75 ? 1.0 : 0.0); }
@@ -70,22 +107,7 @@ vec2 encodeDir(vec2 dir) {
     return vec2(bx, ay);
 }
 
-//random vector of left, right or go straight, depending on the direction of the cell
-vec2 randomDir(vec2 dir) {
-    // Liste der möglichen Richtungen
-    vec2 dirs[3];
-    
-    // orthogonale Varianten finden, indem jeweils eine Koordinate genullt wird
-    dirs[0] = vec2(dir.x, 0.0); // gleiche x-Richtung, y = 0
-    dirs[1] = vec2(0.0, dir.y); // gleiche y-Richtung, x = 0
-    dirs[2] = dir;              // Originalrichtung
 
-    // Zufallsindex auswählen
-    float r = random(dir); // deine eigene random()-Funktion
-    int idx = int(floor(r * 3.0));
-
-    return dirs[idx];
-}
 
 
 vec2 normalizeDiscrete(vec2 v) {
@@ -258,6 +280,7 @@ void main() {
     bool isDeathTarget = targetType == float(DEATH);
 
 
+
     // no candidates
     if(n == 0){
         if(isDeath){
@@ -272,9 +295,12 @@ void main() {
             fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
             return;
         }
-        if(!cellsHaveSameDirection(here, target)){
-            //TODO: direction impulse
-            fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
+        if(canMix(hereType, targetType)){
+            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+            return;
+        }
+        if((isTighter( hereType,targetType)  && targetType != hereType && !isSolid(hereType))){ 
+            fragColor = vec4(targetType / 255.0, target.g,  target.b,  target.a);
             return;
         }
         fragColor = vec4(hereType / 255.0, here.g,  0.5,  0.5);
@@ -300,13 +326,25 @@ void main() {
         return;
     }
 
-    if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
-        if(canMix(hereType, targetType)){
-            fragColor = vec4(tBest / 255.0, teamBest / 255.0, 0.5, 0.5);
-            return;
-        }
-        //TODO: direction impulse
 
+
+    //can mix forward
+    if(canMix(hereType, targetType)){
+            fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+            return;
+    }
+    //check change forward
+    if((isTighter(hereType, targetType) && targetType != hereType && !isDeathTarget && !isSolid(hereType)) ){ 
+            fragColor = vec4(targetType / 255.0, target.g / 255.0,   target.b,  target.a);
+            return;
+    }
+    //check change backward
+    if(isTighter(tBest, hereType) && tBest != hereType && !isSolid(tBest)){
+            fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+            return;
+    }
+
+    if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
         fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
         return;
     }

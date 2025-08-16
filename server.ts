@@ -1,8 +1,12 @@
-const express = require('express');
-const path = require('path');
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT: number = 3000;
 
 // Statische Dateien aus dem aktuellen Verzeichnis servieren
 app.use(express.static(__dirname));
@@ -31,4 +35,3 @@ app.listen(PORT, () => {
     console.log('Öffne deinen Browser und navigiere zu http://localhost:3000');
     console.log('Drücke Ctrl+C um den Server zu beenden');
 });
-

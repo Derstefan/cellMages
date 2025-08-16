@@ -1,22 +1,54 @@
+// Import der State-Konstanten
+import { masses, type } from './states.js';
+
 // Laden der Shader-Dateien
-async function loadShader(url) {
+async function loadShader(url: string): Promise<string> {
     const response = await fetch(url);
     return await response.text();
 }
 
+// Typdefinitionen
+interface Wizard {
+    x: number;
+    y: number;
+    dir: { x: number; y: number };
+    spellIndex: number;
+}
+
+interface Velocity {
+    x: number;
+    y: number;
+}
+
 // Hauptfunktion für die Anwendung
-async function init() {
-    const canvas = document.getElementById('gl-canvas');
+async function init(): Promise<void> {
+    const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement;
+    if (!canvas) {
+        console.error('Canvas nicht gefunden');
+        return;
+    }
+
+    console.log(type);
+    console.log(masses);
+
     const gl = canvas.getContext('webgl2');
     if (!gl) {
         alert('WebGL 2.0 wird nicht unterstützt. Bitte einen modernen Browser verwenden.');
         return;
     }
 
-    const speedSlider = document.getElementById('speed-slider');
-    let simulationInterval = 400 - speedSlider.value;
+    // TypeScript weiß jetzt, dass gl nicht null ist
+    const glContext = gl as WebGL2RenderingContext;
+
+    const speedSlider = document.getElementById('speed-slider') as HTMLInputElement;
+    if (!speedSlider) {
+        console.error('Speed Slider nicht gefunden');
+        return;
+    }
+
+    let simulationInterval = 400 - speedSlider.valueAsNumber;
     speedSlider.oninput = () => {
-        simulationInterval = 400 - speedSlider.value;
+        simulationInterval = 400 - speedSlider.valueAsNumber;
     };
 
     // Sim-Dimensionen (größer als Bildschirm für Zoom/Pan)
@@ -39,23 +71,25 @@ async function init() {
     let lastMouseY = 0;
 
     // Wizard-Steuerung
-    let wizard = {
+    let wizard: Wizard = {
         x: Math.floor(simWidth / 2),
         y: Math.floor(simHeight / 2),
         dir: { x: 0, y: -1 }, // initial up
         spellIndex: 1 // 1..8
     };
-    const pressed = new Set();
+    const pressed = new Set<string>();
 
     // Shader-Quellcode laden
-    const vertexShaderSource = await loadShader('vertex-shader.glsl');
-    const simFragmentShaderSource = await loadShader('sim-fragment-shader.glsl');
-    const movementFragmentShaderSource = await loadShader('movement-fragment-shader.glsl');
-    const displayFragmentShaderSource = await loadShader('display-fragment-shader.glsl');
+    const vertexShaderSource = await loadShader('shaders/vertex-shader.glsl');
+    const simFragmentShaderSource = await loadShader('shaders/sim-fragment-shader.glsl');
+    const movementFragmentShaderSource = await loadShader('shaders/movement-fragment-shader.glsl');
+    const displayFragmentShaderSource = await loadShader('shaders/display-fragment-shader.glsl');
 
     // WebGL-Hilfsfunktionen
-    function createShader(gl, type, source) {
+    function createShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null {
         const shader = gl.createShader(type);
+        if (!shader) return null;
+
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -66,8 +100,10 @@ async function init() {
         return shader;
     }
 
-    function createProgram(gl, vertexShader, fragmentShader) {
+    function createProgram(gl: WebGL2RenderingContext, vertexShader: WebGLShader, fragmentShader: WebGLShader): WebGLProgram | null {
         const program = gl.createProgram();
+        if (!program) return null;
+
         gl.attachShader(program, vertexShader);
         gl.attachShader(program, fragmentShader);
         gl.linkProgram(program);
@@ -81,22 +117,32 @@ async function init() {
 
     // Shader-Programme erstellen
     const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    if (!vertexShader) return;
 
     const simFragmentShader = createShader(gl, gl.FRAGMENT_SHADER, simFragmentShaderSource);
+    if (!simFragmentShader) return;
     const simProgram = createProgram(gl, vertexShader, simFragmentShader);
+    if (!simProgram) return;
 
     const movementFragmentShader = createShader(gl, gl.FRAGMENT_SHADER, movementFragmentShaderSource);
+    if (!movementFragmentShader) return;
     const movementProgram = createProgram(gl, vertexShader, movementFragmentShader);
+    if (!movementProgram) return;
 
     const displayFragmentShader = createShader(gl, gl.FRAGMENT_SHADER, displayFragmentShaderSource);
+    if (!displayFragmentShader) return;
     const displayProgram = createProgram(gl, vertexShader, displayFragmentShader);
+    if (!displayProgram) return;
 
     // Wizard-Shader-Programm
-    const wizardVertexSource = await loadShader('wizard-vertex-shader.glsl');
-    const wizardFragmentSource = await loadShader('wizard-fragment-shader.glsl');
+    const wizardVertexSource = await loadShader('shaders/wizard-vertex-shader.glsl');
+    const wizardFragmentSource = await loadShader('shaders/wizard-fragment-shader.glsl');
     const wizVertex = createShader(gl, gl.VERTEX_SHADER, wizardVertexSource);
+    if (!wizVertex) return;
     const wizFragment = createShader(gl, gl.FRAGMENT_SHADER, wizardFragmentSource);
+    if (!wizFragment) return;
     const wizardProgram = createProgram(gl, wizVertex, wizFragment);
+    if (!wizardProgram) return;
 
     // Positionen für ein den ganzen Bildschirm füllendes Viereck
     const positionBuffer = gl.createBuffer();
@@ -111,8 +157,10 @@ async function init() {
     ]), gl.STATIC_DRAW);
 
     // Texturen für Ping-Pong-Rendering
-    function createTexture(gl) {
+    function createTexture(gl: WebGL2RenderingContext): WebGLTexture | null {
         const texture = gl.createTexture();
+        if (!texture) return null;
+
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simWidth, simHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -123,7 +171,10 @@ async function init() {
     }
 
     const textures = [createTexture(gl), createTexture(gl)];
+    if (!textures[0] || !textures[1]) return;
+
     const framebuffers = [gl.createFramebuffer(), gl.createFramebuffer()];
+    if (!framebuffers[0] || !framebuffers[1]) return;
 
     for (let i = 0; i < 2; i++) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[i]);
@@ -143,7 +194,7 @@ async function init() {
     // Startzustand erstellen (zufällig)
     const initialData = new Uint8Array(simWidth * simWidth * 4);
     for (let i = 0; i < initialData.length; i += 4) {
-        if (Math.random() < 0.001) { // Startdichte
+        if (Math.random() < 0.003) { // Startdichte
             // Zufälliger Zelltyp: 0=death, 1=fire, 2=water, 3=steam, 4=sand, 5=wood, 6=stone, 7=wind
             const cellType = Math.floor(Math.random() * 8);
 
@@ -151,20 +202,20 @@ async function init() {
             const teamId = Math.floor(Math.random() * 7);
 
             // Diskrete 9 Richtungen (none + 8 Nachbarn)
-            const dirs = [
-                [0, 0],   // none
-                [0, -1],  // up
-                [-1, 0],  // left
-                [0, 1],   // down
-                [1, 0],   // right
-                [-1, -1], // up-left
-                [1, -1],  // up-right
-                [-1, 1],  // down-left
-                [1, 1]    // down-right
+            const dirs: Velocity[] = [
+                { x: 0, y: 0 },   // none
+                { x: 0, y: -1 },  // up
+                { x: -1, y: 0 },  // left
+                { x: 0, y: 1 },   // down
+                { x: 1, y: 0 },   // right
+                { x: -1, y: -1 }, // up-left
+                { x: 1, y: -1 },  // up-right
+                { x: -1, y: 1 },  // down-left
+                { x: 1, y: 1 }    // down-right
             ];
             const choice = dirs[Math.floor(Math.random() * dirs.length)];
-            const velocityX = choice[0];
-            const velocityY = choice[1];
+            const velocityX = choice.x;
+            const velocityY = choice.y;
 
             // Packen als Bytes: -1->0, 0->128, +1->255
             const packedVelX = velocityX < 0 ? 0 : (velocityX > 0 ? 255 : 128);
@@ -198,7 +249,7 @@ async function init() {
     let currentTextureIndex = 0;
     let lastUpdateTime = 0;
 
-    function render(time) {
+    function render(time: number): void {
         time *= 0.001; // in Sekunden
 
         // Kamera-Follow: wenn WASD gedrückt wird, smooth auf Wizard folgen (mit Look-Ahead)
@@ -238,8 +289,6 @@ async function init() {
         if (pressed.has('ArrowDown')) wizard.dir = { x: 0, y: +1 };
         if (pressed.has('ArrowLeft')) wizard.dir = { x: -1, y: 0 };
         if (pressed.has('ArrowRight')) wizard.dir = { x: 1, y: 0 };
-
-
         // Simulationsschritt (nur wenn Intervall abgelaufen)
         if (Date.now() - lastUpdateTime > simulationInterval) {
             lastUpdateTime = Date.now();
@@ -254,10 +303,9 @@ async function init() {
             gl.uniform1i(gl.getUniformLocation(movementProgram, "u_texture"), 0);
             gl.uniform2f(gl.getUniformLocation(movementProgram, "u_resolution"), simWidth, simHeight);
             // State-Uniforms (Masse/Flags)
-            const { masses, flags } = window.States.getUniforms();
             gl.uniform1fv(gl.getUniformLocation(movementProgram, 'u_masses'), masses);
-            gl.uniform1iv(gl.getUniformLocation(movementProgram, 'u_flags'), flags);
-            // u_time wird im Movement-Shader nicht mehr verwendet
+
+            gl.uniform1iv(gl.getUniformLocation(movementProgram, 'u_type'), type);
 
             const posLocation = gl.getAttribLocation(movementProgram, "a_position");
             gl.enableVertexAttribArray(posLocation);
@@ -278,6 +326,9 @@ async function init() {
             gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
             gl.uniform1i(gl.getUniformLocation(simProgram, "u_texture"), 0);
             gl.uniform2f(gl.getUniformLocation(simProgram, "u_resolution"), simWidth, simHeight);
+            // State-Uniforms (Masse/Flags) auch für simProgram setzen
+            gl.uniform1fv(gl.getUniformLocation(simProgram, 'u_masses'), masses);
+            gl.uniform1iv(gl.getUniformLocation(simProgram, 'u_type'), type);
 
             const posLocation2 = gl.getAttribLocation(simProgram, "a_position");
             gl.enableVertexAttribArray(posLocation2);
@@ -334,9 +385,15 @@ async function init() {
         const shootDirX = (pressed.has('ArrowLeft') ? -1 : 0) + (pressed.has('ArrowRight') ? 1 : 0);
         const shootDirY = (pressed.has('ArrowUp') ? 1 : 0) + (pressed.has('ArrowDown') ? -1 : 0);
         const now = Date.now();
-        if ((shootDirX !== 0 || shootDirY !== 0) && (!window._lastSpellTime || now - window._lastSpellTime > 80)) {
-            window._lastSpellTime = now;
-            const typeMap = { 1: FIRE, 2: WATER, 3: STEAM, 4: SAND, 5: WOOD, 6: STONE, 7: WIND, 8: FIRE };
+
+        // Globale Variable für Abklingzeit
+        if (!(window as any)._lastSpellTime) {
+            (window as any)._lastSpellTime = 0;
+        }
+
+        if ((shootDirX !== 0 || shootDirY !== 0) && (now - (window as any)._lastSpellTime > 80)) {
+            (window as any)._lastSpellTime = now;
+            const typeMap: { [key: number]: number } = { 1: FIRE, 2: WATER, 3: STEAM, 4: SAND, 5: WOOD, 6: STONE, 7: WIND, 8: FIRE };
             const type = typeMap[wizard.spellIndex] || FIRE;
             const dx = Math.sign(shootDirX || wizard.dir.x);
             const dy = Math.sign(shootDirY || wizard.dir.y);
@@ -359,7 +416,7 @@ async function init() {
     }
 
     // Canvas-Größe anpassen und Animation starten
-    function onResize() {
+    function onResize(): void {
         canvas.width = canvas.clientWidth;
         canvas.height = canvas.clientHeight;
     }
@@ -367,7 +424,7 @@ async function init() {
     onResize();
 
     // Maus-Event-Handler für Zoom und Pan
-    canvas.addEventListener('wheel', (e) => {
+    canvas.addEventListener('wheel', (e: WheelEvent) => {
         e.preventDefault();
         const zoomFactor = 1.1;
         if (e.deltaY < 0) {
@@ -379,7 +436,7 @@ async function init() {
         targetZoom = Math.max(0.1, Math.min(targetZoom, 20.0));
     });
 
-    canvas.addEventListener('mousedown', (e) => {
+    canvas.addEventListener('mousedown', (e: MouseEvent) => {
         if (e.button === 0) { // Linke Maustaste
             isDragging = true;
             lastMouseX = e.clientX;
@@ -388,7 +445,7 @@ async function init() {
         }
     });
 
-    canvas.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('mousemove', (e: MouseEvent) => {
         if (isDragging) {
             const deltaX = e.clientX - lastMouseX;
             const deltaY = e.clientY - lastMouseY;
@@ -410,7 +467,7 @@ async function init() {
         }
     });
 
-    canvas.addEventListener('mouseup', (e) => {
+    canvas.addEventListener('mouseup', (e: MouseEvent) => {
         if (e.button === 0) {
             isDragging = false;
             canvas.style.cursor = 'grab';
@@ -426,7 +483,7 @@ async function init() {
     canvas.style.cursor = 'grab';
 
     // Tastatur-Events (innerhalb von init, damit `pressed`/`wizard` im Scope sind)
-    window.addEventListener('keydown', (e) => {
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
         pressed.add(e.code);
         // 1..8 Zauber wählen
         if (e.code.startsWith('Digit')) {
@@ -434,7 +491,7 @@ async function init() {
             if (!isNaN(n) && n >= 1 && n <= 8) wizard.spellIndex = n;
         }
     });
-    window.addEventListener('keyup', (e) => {
+    window.addEventListener('keyup', (e: KeyboardEvent) => {
         pressed.delete(e.code);
     });
 

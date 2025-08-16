@@ -17,8 +17,10 @@
         <input type="range" id="speed-slider" min="0" max="400" value="50">
     </div>
 
-    <script src="states.js"></script>
-    <script src="script.js"></script>
+    <script type="module">
+        // Import der kompilierten TypeScript-Module
+        import './dist/script.js';
+    </script>
 </body>
 
 </html>

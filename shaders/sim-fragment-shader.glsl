@@ -5,6 +5,9 @@ precision highp int;
 
 uniform sampler2D u_texture;
 uniform vec2 u_resolution;
+// State-Uniforms (erweiterbar – hier 8, aber Logik ist generisch)
+uniform float u_masses[8];
+uniform int u_type[8];
 
 out vec4 fragColor;
 
