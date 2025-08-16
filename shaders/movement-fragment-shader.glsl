@@ -5,13 +5,13 @@ precision highp int;
 
 uniform sampler2D u_texture;
 uniform vec2 u_resolution;
-// State-Uniforms (erweiterbar – hier 8, aber Logik ist generisch)
-uniform float u_masses[8];
-uniform int u_type[8];
+// State-Uniforms (erweiterbar – hier 28, aber Logik ist generisch)
+uniform float u_masses[28];
+uniform int u_type[28];
 
 out vec4 fragColor;
 
-// Zelltypen (Byte-IDs)
+// Zelltypen (Byte-IDs) - 28 Elemente
 #define DEATH 0
 #define FIRE 1
 #define WATER 2
@@ -20,9 +20,28 @@ out vec4 fragColor;
 #define WOOD 5
 #define STONE 6
 #define WIND 7
-#define WIZARD 8
+#define LAVA 8
+#define OIL 9
+#define SMOKE 10
+#define ICE 11
+#define DIRT 12
+#define METAL 13
+#define ACID 14
+#define MUD 15
+#define PLANT 16
+#define CRYSTAL 17
+#define ELECTRICITY 18
+#define MAGMA 19
+#define VAPOR 20
+#define CLAY 21
+#define GRANITE 22
+#define POISON 23
+#define GOLD 24
+#define LIGHTNING 25
+#define DIAMOND 26
+#define PLASMA 27
 
-#define MAX_TYPES 8
+#define MAX_TYPES 28
 
 // ------------------------------------------------------------
 // Basis-Utilities: Lesen/Schreiben, Typ/Masse/Flags, Velocity
@@ -233,12 +252,20 @@ struct MixRuleDef {
     int resultType;
 };
 
-const int NUM_MIX_RULES = 4;
+const int NUM_MIX_RULES = 12;
 const MixRuleDef MIX_RULES[NUM_MIX_RULES] = MixRuleDef[NUM_MIX_RULES](
     MixRuleDef(FIRE, WATER, STEAM),
-    MixRuleDef(FIRE, SAND,  STONE),
-    MixRuleDef(WIND, SAND,  SAND),
-    MixRuleDef(WIND, WOOD,  WOOD)
+    MixRuleDef(FIRE, SAND, STONE),
+    MixRuleDef(WIND, SAND, SAND),
+    MixRuleDef(WIND, WOOD, WOOD),
+    MixRuleDef(LAVA, WATER, STONE),
+    MixRuleDef(LAVA, ICE, STEAM),
+    MixRuleDef(OIL, FIRE, FIRE),
+    MixRuleDef(ACID, METAL, DIRT),
+    MixRuleDef(ELECTRICITY, WATER, LIGHTNING),
+    MixRuleDef(ELECTRICITY, METAL, CRYSTAL),
+    MixRuleDef(PLASMA, WATER, STEAM),
+    MixRuleDef(PLASMA, METAL, LIGHTNING)
 );
 
 int mixRule(int a, int b) {

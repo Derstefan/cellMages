@@ -1,5 +1,8 @@
 // Import der State-Konstanten
 import { masses, type } from './states.js';
+import { SpellManager, CELL_TYPES, type Cell } from './spells.js';
+
+// masses und type Arrays werden nur einmal beim Shader-Erstellen gesetzt
 
 // Laden der Shader-Dateien
 async function loadShader(url: string): Promise<string> {
@@ -28,8 +31,7 @@ async function init(): Promise<void> {
         return;
     }
 
-    console.log(type);
-    console.log(masses);
+    // State-Arrays werden für Uniforms verwendet
 
     const gl = canvas.getContext('webgl2');
     if (!gl) {
@@ -70,12 +72,15 @@ async function init(): Promise<void> {
     let lastMouseX = 0;
     let lastMouseY = 0;
 
+    // Spell-Manager initialisieren
+    const spellManager = new SpellManager();
+
     // Wizard-Steuerung
     let wizard: Wizard = {
         x: Math.floor(simWidth / 2),
         y: Math.floor(simHeight / 2),
         dir: { x: 0, y: -1 }, // initial up
-        spellIndex: 1 // 1..8
+        spellIndex: 0 // 0-basiert für Spell-Array
     };
     const pressed = new Set<string>();
 
@@ -124,10 +129,20 @@ async function init(): Promise<void> {
     const simProgram = createProgram(gl, vertexShader, simFragmentShader);
     if (!simProgram) return;
 
+    // State-Uniforms nur einmal setzen (da sich diese Werte zur Laufzeit nicht ändern)
+    gl.useProgram(simProgram);
+    gl.uniform1fv(gl.getUniformLocation(simProgram, 'u_masses'), masses);
+    gl.uniform1iv(gl.getUniformLocation(simProgram, 'u_type'), type);
+
     const movementFragmentShader = createShader(gl, gl.FRAGMENT_SHADER, movementFragmentShaderSource);
     if (!movementFragmentShader) return;
     const movementProgram = createProgram(gl, vertexShader, movementFragmentShader);
     if (!movementProgram) return;
+
+    // State-Uniforms nur einmal setzen (da sich diese Werte zur Laufzeit nicht ändern)
+    gl.useProgram(movementProgram);
+    gl.uniform1fv(gl.getUniformLocation(movementProgram, 'u_masses'), masses);
+    gl.uniform1iv(gl.getUniformLocation(movementProgram, 'u_type'), type);
 
     const displayFragmentShader = createShader(gl, gl.FRAGMENT_SHADER, displayFragmentShaderSource);
     if (!displayFragmentShader) return;
@@ -181,7 +196,7 @@ async function init(): Promise<void> {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[i], 0);
     }
 
-    // Zelltypen-Konstanten
+    // Zelltypen-Konstanten (28 Elemente)
     const DEATH = 0;
     const FIRE = 1;
     const WATER = 2;
@@ -190,13 +205,33 @@ async function init(): Promise<void> {
     const WOOD = 5;
     const STONE = 6;
     const WIND = 7;
+    const LAVA = 8;
+    const OIL = 9;
+    const SMOKE = 10;
+    const ICE = 11;
+    const DIRT = 12;
+    const METAL = 13;
+    const ACID = 14;
+    const MUD = 15;
+    const PLANT = 16;
+    const CRYSTAL = 17;
+    const ELECTRICITY = 18;
+    const MAGMA = 19;
+    const VAPOR = 20;
+    const CLAY = 21;
+    const GRANITE = 22;
+    const POISON = 23;
+    const GOLD = 24;
+    const LIGHTNING = 25;
+    const DIAMOND = 26;
+    const PLASMA = 27;
 
     // Startzustand erstellen (zufällig)
     const initialData = new Uint8Array(simWidth * simWidth * 4);
     for (let i = 0; i < initialData.length; i += 4) {
-        if (Math.random() < 0.003) { // Startdichte
-            // Zufälliger Zelltyp: 0=death, 1=fire, 2=water, 3=steam, 4=sand, 5=wood, 6=stone, 7=wind
-            const cellType = Math.floor(Math.random() * 8);
+        if (Math.random() < 0.001) { // Startdichte
+            // Zufälliger Zelltyp: 0=death, 1-27 für alle Elemente
+            const cellType = Math.floor(Math.random() * 28);
 
             // Zufällige Team-ID (0-255)
             const teamId = Math.floor(Math.random() * 7);
@@ -302,10 +337,7 @@ async function init(): Promise<void> {
             gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
             gl.uniform1i(gl.getUniformLocation(movementProgram, "u_texture"), 0);
             gl.uniform2f(gl.getUniformLocation(movementProgram, "u_resolution"), simWidth, simHeight);
-            // State-Uniforms (Masse/Flags)
-            gl.uniform1fv(gl.getUniformLocation(movementProgram, 'u_masses'), masses);
-
-            gl.uniform1iv(gl.getUniformLocation(movementProgram, 'u_type'), type);
+            // State-Uniforms werden nicht mehr bei jedem Frame gesetzt - nur einmal beim Erstellen
 
             const posLocation = gl.getAttribLocation(movementProgram, "a_position");
             gl.enableVertexAttribArray(posLocation);
@@ -326,9 +358,7 @@ async function init(): Promise<void> {
             gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
             gl.uniform1i(gl.getUniformLocation(simProgram, "u_texture"), 0);
             gl.uniform2f(gl.getUniformLocation(simProgram, "u_resolution"), simWidth, simHeight);
-            // State-Uniforms (Masse/Flags) auch für simProgram setzen
-            gl.uniform1fv(gl.getUniformLocation(simProgram, 'u_masses'), masses);
-            gl.uniform1iv(gl.getUniformLocation(simProgram, 'u_type'), type);
+            // State-Uniforms werden nicht mehr bei jedem Frame gesetzt - nur einmal beim Erstellen
 
             const posLocation2 = gl.getAttribLocation(simProgram, "a_position");
             gl.enableVertexAttribArray(posLocation2);
@@ -381,33 +411,27 @@ async function init(): Promise<void> {
         gl.uniform2f(gl.getUniformLocation(wizardProgram, 'u_resolution'), gl.canvas.width, gl.canvas.height);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-        // Zauber sprühen (einfach: in Blick-/Pfeilrichtung Zellen spawnen), Abklingzeit 80ms
+        // Zauber sprühen mit dem neuen Spell-System
         const shootDirX = (pressed.has('ArrowLeft') ? -1 : 0) + (pressed.has('ArrowRight') ? 1 : 0);
         const shootDirY = (pressed.has('ArrowUp') ? 1 : 0) + (pressed.has('ArrowDown') ? -1 : 0);
-        const now = Date.now();
 
-        // Globale Variable für Abklingzeit
-        if (!(window as any)._lastSpellTime) {
-            (window as any)._lastSpellTime = 0;
-        }
+        if (shootDirX !== 0 || shootDirY !== 0) {
+            const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+            if (currentSpell) {
+                const cells = currentSpell.cast(wizard.x, wizard.y, shootDirX || wizard.dir.x, shootDirY || wizard.dir.y);
 
-        if ((shootDirX !== 0 || shootDirY !== 0) && (now - (window as any)._lastSpellTime > 80)) {
-            (window as any)._lastSpellTime = now;
-            const typeMap: { [key: number]: number } = { 1: FIRE, 2: WATER, 3: STEAM, 4: SAND, 5: WOOD, 6: STONE, 7: WIND, 8: FIRE };
-            const type = typeMap[wizard.spellIndex] || FIRE;
-            const dx = Math.sign(shootDirX || wizard.dir.x);
-            const dy = Math.sign(shootDirY || wizard.dir.y);
-            const bx = dx < 0 ? 0 : (dx > 0 ? 255 : 128);
-            const by = dy < 0 ? 0 : (dy > 0 ? 255 : 128);
-            const radius = 1; // 3 Pixel Projektil (Durchmesser)
-            gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
-            for (let yy = -radius; yy <= radius; yy++) {
-                for (let xx = -radius; xx <= radius; xx++) {
-                    if (xx * xx + yy * yy > radius * radius) continue;
-                    const sx = Math.max(0, Math.min(simWidth - 1, wizard.x + dx * 2 + xx));
-                    const sy = Math.max(0, Math.min(simHeight - 1, wizard.y + dy * 2 + yy));
-                    const pixel = new Uint8Array([type, 0, bx, by]);
-                    gl.texSubImage2D(gl.TEXTURE_2D, 0, sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                // Erstellte Zellen in die Textur einfügen
+                if (cells.length > 0) {
+                    gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
+
+                    cells.forEach(cell => {
+                        // Geschwindigkeit packen: -1->0, 0->128, +1->255
+                        const packedVelX = cell.velocityX < 0 ? 0 : (cell.velocityX > 0 ? 255 : 128);
+                        const packedVelY = cell.velocityY < 0 ? 0 : (cell.velocityY > 0 ? 255 : 128);
+
+                        const pixel = new Uint8Array([cell.type, cell.teamId, packedVelX, packedVelY]);
+                        gl.texSubImage2D(gl.TEXTURE_2D, 0, cell.x, cell.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                    });
                 }
             }
         }
@@ -485,10 +509,48 @@ async function init(): Promise<void> {
     // Tastatur-Events (innerhalb von init, damit `pressed`/`wizard` im Scope sind)
     window.addEventListener('keydown', (e: KeyboardEvent) => {
         pressed.add(e.code);
-        // 1..8 Zauber wählen
+
+        // Spell-Auswahl mit Zahlen 1-9
         if (e.code.startsWith('Digit')) {
             const n = parseInt(e.code.slice(5), 10);
-            if (!isNaN(n) && n >= 1 && n <= 8) wizard.spellIndex = n;
+            if (!isNaN(n) && n >= 1 && n <= 9) {
+                wizard.spellIndex = n - 1; // 0-basiert
+                const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+                if (currentSpell) {
+                    console.log(`Spell gewechselt zu: ${currentSpell.getName()}`);
+                }
+            }
+        }
+
+        // Schnellzugriff auf bestimmte Spells
+        if (e.code === 'KeyQ') {
+            wizard.spellIndex = 0; // Erster Spell
+            const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+            if (currentSpell) {
+                console.log(`Spell gewechselt zu: ${currentSpell.getName()}`);
+            }
+        }
+        if (e.code === 'KeyE') {
+            wizard.spellIndex = 1; // Zweiter Spell
+            const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+            if (currentSpell) {
+                console.log(`Spell gewechselt zu: ${currentSpell.getName()}`);
+            }
+        }
+        if (e.code === 'KeyR') {
+            wizard.spellIndex = 2; // Dritter Spell
+            const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+            if (currentSpell) {
+                console.log(`Spell gewechselt zu: ${currentSpell.getName()}`);
+            }
+        }
+
+        // Debug: Alle verfügbaren Spells anzeigen
+        if (e.code === 'KeyI') {
+            console.log('Verfügbare Spells:');
+            spellManager.getAllSpells().forEach((spell, index) => {
+                console.log(`${index}: ${spell.getName()} (${spell.getParameters().cellType})`);
+            });
         }
     });
     window.addEventListener('keyup', (e: KeyboardEvent) => {
