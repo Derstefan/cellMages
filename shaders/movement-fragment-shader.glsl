@@ -287,10 +287,6 @@ void main() {
             fragColor = here;
             return;
         }
-        if(sameTypeAndDirectionForward){
-            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
-            return;
-        }
         if(isDeathTarget){
             fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
             return;
@@ -298,12 +294,12 @@ void main() {
         if(canMix(hereType, targetType)){
             fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
             return;
-        }
+      }
         if((isTighter( hereType,targetType)  && targetType != hereType && !isSolid(hereType))){ 
             fragColor = vec4(targetType / 255.0, target.g,  target.b,  target.a);
             return;
         }
-        fragColor = vec4(hereType / 255.0, here.g,  0.5,  0.5);
+        fragColor = vec4(hereType / 255.0, here.g,  here.b,  here.a);
         return;
     }
 
@@ -322,7 +318,7 @@ void main() {
     //mixing from somewhere
     if (canMix(tBest, hereType)) {
         int mixed = applyMix(tBest, hereType);
-        fragColor = vec4(float(mixed) / 255.0, here.g, 0.5, 0.5);
+        fragColor = vec4(float(mixed) / 255.0, here.g, candCell[best].b, candCell[best].a);
         return;
     }
 
@@ -330,12 +326,12 @@ void main() {
 
     //can mix forward
     if(canMix(hereType, targetType)){
-            fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+            fragColor = vec4(float(DEATH) / 255.0, 0.0 / 255.0, 0.5, 0.5);
             return;
     }
     //check change forward
     if((isTighter(hereType, targetType) && targetType != hereType && !isDeathTarget && !isSolid(hereType)) ){ 
-            fragColor = vec4(targetType / 255.0, target.g / 255.0,   target.b,  target.a);
+            fragColor = vec4(targetType / 255.0, target.g / 255.0,   0.5,  0.5);
             return;
     }
     //check change backward
@@ -343,15 +339,21 @@ void main() {
             fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
             return;
     }
+    if(isDeathTarget){
+        fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+        return;
+    }
+    fragColor = vec4(hereType / 255.0, here.g, here.b, here.a);
+    return;
 
-    if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
-        fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
-        return;
-    }
-    if(sameTypeAndDirectionBackward){
-        fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
-        return;
-    }
+   // if(!cellsHaveSameDirection(here, target) && !isDeathTarget){
+   //     fragColor = vec4(hereType / 255.0, here.g, 0.5, 0.5);
+   //     return;
+   // }
+    //if(sameTypeAndDirectionBackward){
+    //    fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+    //    return;
+    //}
     
 
 }

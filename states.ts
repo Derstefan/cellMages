@@ -20,7 +20,7 @@ export const type = new Uint32Array([
     0,  // DEATH (tot)
     3,  // FIRE (gas)
     2,  // WATER (flüssig)
-    1,  // STEAM (gas)
+    3,  // STEAM (gas)
     1,  // SAND (fest)
     1,  // WOOD (fest)
     1,  // STONE (fest)
