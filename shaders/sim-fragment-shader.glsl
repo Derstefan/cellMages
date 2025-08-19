@@ -41,6 +41,33 @@ float encodeTeamIdAndDirection(float teamId, float direction) {
     return combined / 255.0;
 }
 
+
+vec2 getVelocity(float direction){
+    if(direction < 0.5) return vec2(0.0, 0.0);
+    if(direction < 1.5) return vec2(1.0, 0.0);
+    if(direction < 2.5) return vec2(1.0, 1.0);
+    if(direction < 3.5) return vec2(0.0, 1.0);
+    if(direction < 4.5) return vec2(-1.0, 1.0);
+    if(direction < 5.5) return vec2(-1.0, 0.0);
+    if(direction < 6.5) return vec2(-1.0, -1.0);
+    if(direction < 7.5) return vec2(0.0, -1.0);
+    if(direction < 8.5) return vec2(1.0, -1.0);
+    return vec2(0.0, 0.0);
+}
+
+float getDirection(vec2 velocity){
+    if(length(velocity) < 0.1) return 0.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y) < 0.1) return 1.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 2.0;
+    if(abs(velocity.x) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 3.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 4.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y) < 0.1) return 5.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 6.0;
+    if(abs(velocity.x) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 7.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 8.0;
+    return 0.0;
+}
+
 // Zelltypen-Konstanten (28 Elemente)
 #define DEATH 0
 #define FIRE 1
@@ -296,6 +323,9 @@ int checkTransition(int currentType, int neighbors[28]) {
     return -1; // Keine Änderung
 }
 
+
+
+
 void main() {
     vec2 texelSize = 1.0 / u_resolution;
     vec4 self = texture(u_texture, gl_FragCoord.xy * texelSize);
@@ -304,13 +334,11 @@ void main() {
     float cellType = floor(self.r * 255.0 + 0.5);
     float teamId = extractTeamId(self.g); // Aus g-Kanal extrahieren
     float direction = extractDirection(self.g); // Aus g-Kanal extrahieren
-    float velocityX = (self.b - 0.5) * 2.0; // b-Kanal jetzt für velocityX
-    float velocityY = (self.a - 0.5) * 2.0;
+    vec2 velocity = getVelocity(direction);
 
     // Neue Werte für Ausgabe
     float newType = cellType;
-    float newVelocityX = velocityX;
-    float newVelocityY = velocityY;
+    vec2 newVelocity = velocity;
 
     // Keine ticksLeft-Logik mehr nötig, da jetzt Direction verwendet wird
 
@@ -341,8 +369,7 @@ void main() {
                 int transitionResult = checkTransition(int(cellType), neighbors);
                 if (transitionResult >= 0) {
                     newType = float(transitionResult);
-                    newVelocityX = 0.0;
-                    newVelocityY = 0.0;
+                    newVelocity = vec2(0.0, 0.0);
                     break;
                 }
             }
@@ -354,8 +381,8 @@ void main() {
     fragColor = vec4(
         newType / 255.0,
         self.g,
-        (newVelocityX + 1.0) * 0.5, // b-Kanal für velocityX
-        (newVelocityY + 1.0) * 0.5
+        (newVelocity.x + 1.0) * 0.5,
+        (newVelocity.y + 1.0) * 0.5
     );
 }
 
