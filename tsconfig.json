@@ -26,7 +26,8 @@
         "exactOptionalPropertyTypes": false,
         "allowUnusedLabels": false,
         "allowUnreachableCode": false,
-        "moduleResolution": "node"
+        "moduleResolution": "node",
+        "resolveJsonModule": true
     },
     "ts-node": {
         "esm": true,

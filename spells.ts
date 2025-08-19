@@ -1,37 +1,5 @@
 // Spell-Klasse für den Wizard - definiert wie verschiedene Zelltypen erstellt werden
-import { masses, type, NUM_TYPES } from './states.js';
-
-// Zelltypen-Konstanten
-export const CELL_TYPES = {
-    DEATH: 0,
-    FIRE: 1,
-    WATER: 2,
-    STEAM: 3,
-    SAND: 4,
-    WOOD: 5,
-    STONE: 6,
-    WIND: 7,
-    LAVA: 8,
-    OIL: 9,
-    SMOKE: 10,
-    ICE: 11,
-    DIRT: 12,
-    METAL: 13,
-    ACID: 14,
-    MUD: 15,
-    PLANT: 16,
-    CRYSTAL: 17,
-    ELECTRICITY: 18,
-    MAGMA: 19,
-    VAPOR: 20,
-    CLAY: 21,
-    GRANITE: 22,
-    POISON: 23,
-    GOLD: 24,
-    LIGHTNING: 25,
-    DIAMOND: 26,
-    PLASMA: 27
-} as const;
+import { CELL_TYPES, masses, type, NUM_TYPES } from './cell-types-loader.js';
 
 export type CellType = typeof CELL_TYPES[keyof typeof CELL_TYPES];
 

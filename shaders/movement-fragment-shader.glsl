@@ -64,8 +64,79 @@ float getTypeId(vec4 cell) {
     return floor(cell.r * 255.0 + 0.5);
 }
 
+// Hilfsfunktionen für Team-ID und Direction aus dem g-Kanal
+float extractTeamId(float gChannel) {
+    // Bits 0-3: Team-ID (0-15)
+    return floor(gChannel * 255.0) * 0.0625; // 16.0 / 255.0 = 0.0625
+}
+
+float extractDirection(float gChannel) {
+    // Bits 4-7: Direction (0-8, 9 Zustände)
+    float rawDirection = floor(gChannel * 255.0 * 0.0625); // Bits 4-7
+    return rawDirection;
+}
+
+float encodeTeamIdAndDirection(float teamId, float direction) {
+    // Team-ID in Bits 0-3 (0-15)
+    float encodedTeamId = floor(teamId * 0.0625); // 16.0 / 255.0 = 0.0625
+    
+    // Direction in Bits 4-7 (0-8, 9 Zustände)
+    float encodedDirection = floor(direction * 0.0625); // 16.0 / 255.0 = 0.0625
+    
+    // Kombiniere: teamId in Bits 0-3, direction in Bits 4-7
+    float combined = encodedTeamId + encodedDirection * 16.0;
+    
+    return combined / 255.0;
+}
+
 float getTeamId(vec4 cell) {
-    return floor(cell.g * 255.0 + 0.5);
+    return extractTeamId(cell.g); // Aus g-Kanal extrahieren
+}
+
+
+
+vec2 getVelocity(float direction){
+    if(direction < 0.5) return vec2(0.0, 0.0);
+    if(direction < 1.5) return vec2(1.0, 0.0);
+    if(direction < 2.5) return vec2(1.0, 1.0);
+    if(direction < 3.5) return vec2(0.0, 1.0);
+    if(direction < 4.5) return vec2(-1.0, 1.0);
+    if(direction < 5.5) return vec2(-1.0, 0.0);
+    if(direction < 6.5) return vec2(-1.0, -1.0);
+    if(direction < 7.5) return vec2(0.0, -1.0);
+    if(direction < 8.5) return vec2(1.0, -1.0);
+    return vec2(0.0, 0.0);
+}
+
+float getDirection(vec2 velocity){
+    if(length(velocity) < 0.1) return 0.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y) < 0.1) return 1.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 2.0;
+    if(abs(velocity.x) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 3.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y - 1.0) < 0.1) return 4.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y) < 0.1) return 5.0;
+    if(abs(velocity.x + 1.0) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 6.0;
+    if(abs(velocity.x) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 7.0;
+    if(abs(velocity.x - 1.0) < 0.1 && abs(velocity.y + 1.0) < 0.1) return 8.0;
+    return 0.0;
+}
+
+// Hilfsfunktionen für diskrete Normalisierung und Encoding
+vec2 normalizeDiscrete(vec2 v) {
+    float x = (v.x > 0.5) ? 1.0 : ((v.x < -0.5) ? -1.0 : 0.0);
+    float y = (v.y > 0.5) ? 1.0 : ((v.y < -0.5) ? -1.0 : 0.0);
+    return vec2(x, y);
+}
+
+vec2 encodeDir(vec2 dir) {
+    // Normalisiere auf diskrete Richtungen
+    vec2 normalized = normalizeDiscrete(dir);
+    
+    // Konvertiere zu Direction-Wert (0-8)
+    float direction = getDirection(normalized);
+    
+    // Velocity beibehalten, nicht auf 0.5 setzen
+    return normalized;
 }
 
 float getMass(float typeId) {
@@ -117,28 +188,17 @@ bool isTighter(float typeId1, float typeId2) {
     return false;
 }
 
-float decodeDir1(float c) { return c < 0.25 ? -1.0 : (c > 0.75 ? 1.0 : 0.0); }
-vec2 extractVelocity(vec4 cell) { return vec2(decodeDir1(cell.b), decodeDir1(cell.a)); }
-
-vec2 encodeDir(vec2 dir) {
-    float bx = dir.x < 0.0 ? 0.0 : (dir.x > 0.0 ? 1.0 : 0.5);
-    float ay = dir.y < 0.0 ? 0.0 : (dir.y > 0.0 ? 1.0 : 0.5);
-    return vec2(bx, ay);
-}
 
 
 
 
-vec2 normalizeDiscrete(vec2 v) {
-    float x = (v.x > 0.5) ? 1.0 : ((v.x < -0.5) ? -1.0 : 0.0);
-    float y = (v.y > 0.5) ? 1.0 : ((v.y < -0.5) ? -1.0 : 0.0);
-    return vec2(x, y);
-}
+
+
+
 
 vec2 desiredStep(vec4 cell) {
-    vec2 v = extractVelocity(cell);
-    if (abs(v.x) < 0.5 && abs(v.y) < 0.5) return vec2(0.0);
-    return vec2(sign(v.x), sign(v.y));
+    float direction = extractDirection(cell.g);
+    return getVelocity(direction);
 }
 
 // Hinweis: Fluid-spezifische Zielauswahl entfernt
@@ -151,10 +211,9 @@ bool cellsHaveSameType(vec4 a, vec4 b) {
 }
 
 bool cellsHaveSameDirection(vec4 a, vec4 b) {
-    vec2 da = desiredStep(a);
-    vec2 db = desiredStep(b);
-    if (length(da) < 0.5 || length(db) < 0.5) return false;
-    return (abs(da.x - db.x) < 0.5 && abs(da.y - db.y) < 0.5);
+    float dirA = extractDirection(a.g);
+    float dirB = extractDirection(b.g);
+    return abs(dirA - dirB) < 0.1;
 }
 
 bool cellsHaveSameTypeAndDirection(vec4 a, vec4 b) {
@@ -335,16 +394,18 @@ void main() {
     float tBest = getTypeId(candCell[best]);
     float teamBest = getTeamId(candCell[best]);
     
+    
     bool sameTypeAndDirectionBackward = cellsHaveSameTypeAndDirection(candCell[best], here);
 
     if (isDeath) {
-        fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+        fragColor = vec4(tBest / 255.0, candCell[best].g, candCell[best].b, candCell[best].a);
         return;
     }
 
     //mixing from somewhere
     if (canMix(tBest, hereType)) {
         int mixed = applyMix(tBest, hereType);
+        // Direction aus here beibehalten, Velocity aus candCell übernehmen
         fragColor = vec4(float(mixed) / 255.0, here.g, candCell[best].b, candCell[best].a);
         return;
     }
@@ -353,21 +414,23 @@ void main() {
 
     //can mix forward
     if(canMix(hereType, targetType)){
-            fragColor = vec4(float(DEATH) / 255.0, 0.0 / 255.0, 0.5, 0.5);
+            fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.5, 0.5);
             return;
     }
     //check change forward
     if((isTighter(hereType, targetType) && targetType != hereType && !isDeathTarget && !isSolid(hereType)) ){ 
-            fragColor = vec4(targetType / 255.0, target.g / 255.0,   0.5,  0.5);
+            // Direction auf 0 setzen, aber Velocity beibehalten
+            fragColor = vec4(targetType / 255.0, encodeTeamIdAndDirection(getTeamId(target), 0.0), here.b, here.a);
             return;
     }
     //check change backward
     if(isTighter(tBest, hereType) && tBest != hereType && !isSolid(tBest)){
-            fragColor = vec4(tBest / 255.0, teamBest / 255.0, candCell[best].b, candCell[best].a);
+            // Direction und Velocity aus candCell übernehmen
+            fragColor = vec4(tBest / 255.0, candCell[best].g, candCell[best].b, candCell[best].a);
             return;
     }
     if(isDeathTarget){
-        fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+        fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.5, 0.5);
         return;
     }
     fragColor = vec4(hereType / 255.0, here.g, here.b, here.a);

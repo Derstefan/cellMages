@@ -1,0 +1,269 @@
+// Lader für Zelltypen - Daten direkt eingebettet für bessere Kompatibilität
+
+// Interface für Zelltyp-Daten
+export interface CellTypeData {
+    id: number;
+    mass: number;
+    type: number;
+    maxAge: number; // Maximale Lebensdauer in Ticks
+    description: string;
+}
+
+// Interface für die gesamte Konfiguration
+export interface CellTypesConfig {
+    cellTypes: Record<string, CellTypeData>;
+    typeDescriptions: Record<string, string>;
+}
+
+// Zelltypen-Daten direkt eingebettet
+export const cellTypesConfig: CellTypesConfig = {
+    "cellTypes": {
+        "DEATH": {
+            "id": 0,
+            "mass": 0.0,
+            "type": 0,
+            "maxAge": 0,
+            "description": "tot"
+        },
+        "FIRE": {
+            "id": 1,
+            "mass": 0.2,
+            "type": 3,
+            "maxAge": 150,
+            "description": "gas"
+        },
+        "WATER": {
+            "id": 2,
+            "mass": 0.8,
+            "type": 2,
+            "maxAge": 300,
+            "description": "flüssig"
+        },
+        "STEAM": {
+            "id": 3,
+            "mass": 0.1,
+            "type": 3,
+            "maxAge": 100,
+            "description": "gas"
+        },
+        "SAND": {
+            "id": 4,
+            "mass": 1.2,
+            "type": 1,
+            "maxAge": 500,
+            "description": "fest"
+        },
+        "WOOD": {
+            "id": 5,
+            "mass": 1.5,
+            "type": 1,
+            "maxAge": 800,
+            "description": "fest"
+        },
+        "STONE": {
+            "id": 6,
+            "mass": 2.0,
+            "type": 1,
+            "maxAge": 1000,
+            "description": "fest"
+        },
+        "WIND": {
+            "id": 7,
+            "mass": 0.05,
+            "type": 3,
+            "maxAge": 80,
+            "description": "gas"
+        },
+        "LAVA": {
+            "id": 8,
+            "mass": 0.3,
+            "type": 2,
+            "maxAge": 200,
+            "description": "flüssig"
+        },
+        "OIL": {
+            "id": 9,
+            "mass": 0.6,
+            "type": 2,
+            "maxAge": 400,
+            "description": "flüssig"
+        },
+        "SMOKE": {
+            "id": 10,
+            "mass": 0.4,
+            "type": 3,
+            "maxAge": 120,
+            "description": "gas"
+        },
+        "ICE": {
+            "id": 11,
+            "mass": 1.8,
+            "type": 1,
+            "maxAge": 600,
+            "description": "fest"
+        },
+        "DIRT": {
+            "id": 12,
+            "mass": 1.0,
+            "type": 1,
+            "maxAge": 400,
+            "description": "fest"
+        },
+        "METAL": {
+            "id": 13,
+            "mass": 2.5,
+            "type": 1,
+            "maxAge": 1200,
+            "description": "fest"
+        },
+        "ACID": {
+            "id": 14,
+            "mass": 0.7,
+            "type": 2,
+            "maxAge": 250,
+            "description": "flüssig"
+        },
+        "MUD": {
+            "id": 15,
+            "mass": 1.3,
+            "type": 2,
+            "maxAge": 350,
+            "description": "flüssig"
+        },
+        "PLANT": {
+            "id": 16,
+            "mass": 0.9,
+            "type": 1,
+            "maxAge": 700,
+            "description": "fest"
+        },
+        "CRYSTAL": {
+            "id": 17,
+            "mass": 1.6,
+            "type": 1,
+            "maxAge": 900,
+            "description": "fest"
+        },
+        "ELECTRICITY": {
+            "id": 18,
+            "mass": 0.5,
+            "type": 3,
+            "maxAge": 60,
+            "description": "gas"
+        },
+        "MAGMA": {
+            "id": 19,
+            "mass": 1.1,
+            "type": 2,
+            "maxAge": 300,
+            "description": "flüssig"
+        },
+        "VAPOR": {
+            "id": 20,
+            "mass": 0.8,
+            "type": 3,
+            "maxAge": 90,
+            "description": "gas"
+        },
+        "CLAY": {
+            "id": 21,
+            "mass": 1.4,
+            "type": 1,
+            "maxAge": 600,
+            "description": "fest"
+        },
+        "GRANITE": {
+            "id": 22,
+            "mass": 2.2,
+            "type": 1,
+            "maxAge": 1500,
+            "description": "fest"
+        },
+        "POISON": {
+            "id": 23,
+            "mass": 0.6,
+            "type": 2,
+            "maxAge": 200,
+            "description": "flüssig"
+        },
+        "GOLD": {
+            "id": 24,
+            "mass": 1.7,
+            "type": 1,
+            "maxAge": 2000,
+            "description": "fest"
+        },
+        "LIGHTNING": {
+            "id": 25,
+            "mass": 0.4,
+            "type": 3,
+            "maxAge": 40,
+            "description": "gas"
+        },
+        "DIAMOND": {
+            "id": 26,
+            "mass": 1.9,
+            "type": 1,
+            "maxAge": 3000,
+            "description": "fest"
+        },
+        "PLASMA": {
+            "id": 27,
+            "mass": 0.3,
+            "type": 3,
+            "maxAge": 100,
+            "description": "gas"
+        }
+    },
+    "typeDescriptions": {
+        "0": "tot",
+        "1": "fest",
+        "2": "flüssig",
+        "3": "gas"
+    }
+};
+
+// Generiere CELL_TYPES Objekt aus Konfiguration
+export const CELL_TYPES: Record<string, number> = {};
+Object.entries(cellTypesConfig.cellTypes).forEach(([name, data]) => {
+    CELL_TYPES[name] = data.id;
+});
+
+// Generiere Massen-Array aus Konfiguration
+export const masses = new Float32Array(
+    Object.values(cellTypesConfig.cellTypes)
+        .sort((a, b) => a.id - b.id)
+        .map(cellType => cellType.mass)
+);
+
+// Generiere Typen-Array aus Konfiguration
+export const type = new Uint32Array(
+    Object.values(cellTypesConfig.cellTypes)
+        .sort((a, b) => a.id - b.id)
+        .map(cellType => cellType.type)
+);
+
+// Anzahl der Typen
+export const NUM_TYPES = Object.keys(cellTypesConfig.cellTypes).length;
+
+// Hilfsfunktion zum Abrufen von Zelltyp-Daten
+export function getCellTypeData(cellTypeId: number): CellTypeData | undefined {
+    return Object.values(cellTypesConfig.cellTypes).find(cellType => cellType.id === cellTypeId);
+}
+
+// Hilfsfunktion zum Abrufen des Zelltyp-Namens
+export function getCellTypeName(cellTypeId: number): string | undefined {
+    const entry = Object.entries(cellTypesConfig.cellTypes).find(([_, data]) => data.id === cellTypeId);
+    return entry ? entry[0] : undefined;
+}
+
+// Hilfsfunktion zum Abrufen der Typ-Beschreibung
+export function getTypeDescription(typeId: number): string {
+    return cellTypesConfig.typeDescriptions[typeId.toString()] || 'unbekannt';
+}
+
+// Hilfsfunktion zum Abrufen der maxAge für einen Zelltyp
+export function getMaxAge(cellTypeId: number): number {
+    const cellType = getCellTypeData(cellTypeId);
+    return cellType ? cellType.maxAge : 100; // Standard: 100 Ticks
+}

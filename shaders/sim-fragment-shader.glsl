@@ -16,6 +16,31 @@ vec4 readCell(vec2 offset) {
     return texture(u_texture, clamp(coord, 0.0, 1.0));
 }
 
+// Hilfsfunktionen für Team-ID und Direction aus dem g-Kanal
+float extractTeamId(float gChannel) {
+    // Bits 0-3: Team-ID (0-15)
+    return floor(gChannel * 255.0) * 0.0625; // 16.0 / 255.0 = 0.0625
+}
+
+float extractDirection(float gChannel) {
+    // Bits 4-7: Direction (0-8, 9 Zustände)
+    float rawDirection = floor(gChannel * 255.0 * 0.0625); // Bits 4-7
+    return rawDirection;
+}
+
+float encodeTeamIdAndDirection(float teamId, float direction) {
+    // Team-ID in Bits 0-3 (0-15)
+    float encodedTeamId = floor(teamId * 0.0625); // 16.0 / 255.0 = 0.0625
+    
+    // Direction in Bits 4-7 (0-8, 9 Zustände)
+    float encodedDirection = floor(direction * 0.0625); // 16.0 / 255.0 = 0.0625
+    
+    // Kombiniere: teamId in Bits 0-3, direction in Bits 4-7
+    float combined = encodedTeamId + encodedDirection * 16.0;
+    
+    return combined / 255.0;
+}
+
 // Zelltypen-Konstanten (28 Elemente)
 #define DEATH 0
 #define FIRE 1
@@ -277,9 +302,17 @@ void main() {
     
     // Optimierte Zellstruktur-Auswertung
     float cellType = floor(self.r * 255.0 + 0.5);
-    float teamId = floor(self.g * 255.0 + 0.5);
-    float velocityX = (self.b - 0.5) * 2.0;
+    float teamId = extractTeamId(self.g); // Aus g-Kanal extrahieren
+    float direction = extractDirection(self.g); // Aus g-Kanal extrahieren
+    float velocityX = (self.b - 0.5) * 2.0; // b-Kanal jetzt für velocityX
     float velocityY = (self.a - 0.5) * 2.0;
+
+    // Neue Werte für Ausgabe
+    float newType = cellType;
+    float newVelocityX = velocityX;
+    float newVelocityY = velocityY;
+
+    // Keine ticksLeft-Logik mehr nötig, da jetzt Direction verwendet wird
 
     // Optimierte Nachbarzählung - jetzt 28 Typen
     int neighbors[28];
@@ -299,10 +332,6 @@ void main() {
         }
     }
     
-    float newType = cellType;
-    float newVelocityX = velocityX;
-    float newVelocityY = velocityY;
-
     // Optimierte Regelanwendung
     if (cellType > 0.0 && cellType < 28.0) {
         // Nur relevante Nachbartypen prüfen
@@ -320,11 +349,12 @@ void main() {
         }
     }
 
+
     // Optimierte Ausgabe
     fragColor = vec4(
         newType / 255.0,
-        teamId / 255.0,
-        (newVelocityX + 1.0) * 0.5,
+        self.g,
+        (newVelocityX + 1.0) * 0.5, // b-Kanal für velocityX
         (newVelocityY + 1.0) * 0.5
     );
 }

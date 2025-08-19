@@ -1,6 +1,6 @@
 // Import der State-Konstanten
-import { masses, type } from './states.js';
-import { SpellManager, CELL_TYPES, type Cell } from './spells.js';
+import { masses, type, getMaxAge } from './cell-types-loader.js';
+import { SpellManager, type Cell } from './spells.js';
 
 // masses und type Arrays werden nur einmal beim Shader-Erstellen gesetzt
 
@@ -233,7 +233,7 @@ async function init(): Promise<void> {
             // Zufälliger Zelltyp: 0=death, 1-27 für alle Elemente
             const cellType = Math.floor(Math.random() * 28);
 
-            // Zufällige Team-ID (0-255)
+            // Zufällige Team-ID (0-15)
             const teamId = Math.floor(Math.random() * 7);
 
             // Diskrete 9 Richtungen (none + 8 Nachbarn)
@@ -256,10 +256,17 @@ async function init(): Promise<void> {
             const packedVelX = velocityX < 0 ? 0 : (velocityX > 0 ? 255 : 128);
             const packedVelY = velocityY < 0 ? 0 : (velocityY > 0 ? 255 : 128);
 
+            // Neue Struktur: g-Kanal enthält Team-ID + ticksLeft
+            // Team-ID in Bits 0-3 (0-15), ticksLeft in Bits 4-7 (0-15, skaliert auf 0-3000)
+            const maxAge = getMaxAge(cellType);
+            const encodedTeamId = teamId;
+            const encodedTicks = Math.floor(maxAge * 0.075); // 15.0 / 200.0 = 0.075 (für 0-3000 Skalierung)
+            const combinedG = encodedTeamId + encodedTicks * 16;
+
             // Gefüllter Kreis mit Radius 2 um das aktuelle Zentrum zeichnen
             const centerIndex = (i >>> 2);
             const centerX = centerIndex % simWidth;
-            const centerY = Math.floor(centerIndex / simWidth);
+            const centerY = Math.floor(centerIndex / simHeight);
             const radius = 10;
             const r2 = radius * radius;
             for (let dy = -radius; dy <= radius; dy++) {
@@ -271,7 +278,7 @@ async function init(): Promise<void> {
                     if (x < 0 || x >= simWidth) continue;
                     const j = ((y * simWidth + x) << 2);
                     initialData[j] = cellType;            // R: Typ
-                    initialData[j + 1] = teamId;          // G: Team-ID
+                    initialData[j + 1] = combinedG;       // G: Team-ID + ticksLeft
                     initialData[j + 2] = packedVelX;      // B: Velocity X (0/128/255)
                     initialData[j + 3] = packedVelY;      // A: Velocity Y (0/128/255)
                 }
@@ -283,6 +290,74 @@ async function init(): Promise<void> {
 
     let currentTextureIndex = 0;
     let lastUpdateTime = 0;
+
+    // Funktion zur Überprüfung gefährlicher Kollisionen
+    function checkDangerousCollisions(wizard: Wizard, texture: WebGLTexture, gl: WebGL2RenderingContext, simWidth: number, simHeight: number): void {
+        // Gefährliche Zelltypen definieren (Feuer, Plasma, Lava)
+        const dangerousTypes = [FIRE, PLASMA, LAVA];
+
+        // Framebuffer erstellen, um die Textur zu lesen
+        const framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+        // Pixel-Daten direkt in ein Array lesen
+        const pixelData = new Uint8Array(simWidth * simHeight * 4);
+        gl.readPixels(0, 0, simWidth, simHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixelData);
+
+        // Framebuffer löschen
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(framebuffer);
+
+        // Wizard-Position in Pixel-Koordinaten
+        const wizardX = Math.floor(wizard.x);
+        const wizardY = Math.floor(wizard.y);
+        const wizardRadius = 2;
+
+        // Prüfe alle Pixel im Wizard-Bereich
+        for (let dy = -wizardRadius; dy <= wizardRadius; dy++) {
+            for (let dx = -wizardRadius; dx <= wizardRadius; dx++) {
+                const x = wizardX + dx;
+                const y = wizardY + dy;
+
+                // Grenzen prüfen
+                if (x < 0 || x >= simWidth || y < 0 || y >= simHeight) continue;
+
+                // Abstand zum Wizard-Zentrum prüfen
+                if (dx * dx + dy * dy > wizardRadius * wizardRadius) continue;
+
+                // Pixel-Index im Array berechnen
+                const pixelIndex = ((simHeight - 1 - y) * simWidth + x) * 4; // Y ist in WebGL invertiert
+                const cellType = pixelData[pixelIndex];     // R-Kanal enthält den Zelltyp
+                // g-Kanal enthält Team-ID + ticksLeft, extrahiere Team-ID (Bits 0-3)
+                const combinedG = pixelData[pixelIndex + 1];
+                const teamId = combinedG & 0x0F; // Nur die unteren 4 Bits (Team-ID)
+
+                // Prüfe ob es eine gefährliche Zelle ist
+                if (dangerousTypes.includes(cellType)) {
+                    // Prüfe ob der Wizard von diesem Team ist (gleiche Team-ID = immun)
+                    const currentSpell = spellManager.getSpellByIndex(wizard.spellIndex);
+                    if (currentSpell) {
+                        const wizardTeamId = currentSpell.getParameters().teamId || 0;
+                        if (teamId !== wizardTeamId) {
+                            console.log(`🚨 WARNUNG: Wizard wurde von einer gefährlichen Zelle getroffen! Typ: ${getCellTypeName(cellType)}, Team: ${teamId}, Wizard-Team: ${wizardTeamId}`);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Hilfsfunktion um Zelltyp-Namen zu bekommen
+    function getCellTypeName(cellType: number): string {
+        const typeNames = [
+            'DEATH', 'FIRE', 'WATER', 'STEAM', 'SAND', 'WOOD', 'STONE', 'WIND',
+            'LAVA', 'OIL', 'SMOKE', 'ICE', 'DIRT', 'METAL', 'ACID', 'MUD',
+            'PLANT', 'CRYSTAL', 'ELECTRICITY', 'MAGMA', 'VAPOR', 'CLAY', 'GRANITE',
+            'POISON', 'GOLD', 'LIGHTNING', 'DIAMOND', 'PLASMA'
+        ];
+        return typeNames[cellType] || 'UNKNOWN';
+    }
 
     function render(time: number): void {
         time *= 0.001; // in Sekunden
@@ -384,6 +459,7 @@ async function init(): Promise<void> {
         gl.uniform2f(gl.getUniformLocation(displayProgram, "u_simResolution"), simWidth, simHeight);
         gl.uniform2f(gl.getUniformLocation(displayProgram, "u_wizardPos"), wizard.x, wizard.y);
         gl.uniform1f(gl.getUniformLocation(displayProgram, "u_wizardRadius"), 2.0);
+        gl.uniform1f(gl.getUniformLocation(displayProgram, "u_time"), time * 1000.0); // Zeit in Millisekunden
 
         const posLocation = gl.getAttribLocation(displayProgram, "a_position");
         gl.enableVertexAttribArray(posLocation);
@@ -411,6 +487,9 @@ async function init(): Promise<void> {
         gl.uniform2f(gl.getUniformLocation(wizardProgram, 'u_resolution'), gl.canvas.width, gl.canvas.height);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
+        // Kollisionserkennung für gefährliche Zellen
+        checkDangerousCollisions(wizard, textures[currentTextureIndex], gl, simWidth, simHeight);
+
         // Zauber sprühen mit dem neuen Spell-System
         const shootDirX = (pressed.has('ArrowLeft') ? -1 : 0) + (pressed.has('ArrowRight') ? 1 : 0);
         const shootDirY = (pressed.has('ArrowUp') ? 1 : 0) + (pressed.has('ArrowDown') ? -1 : 0);
@@ -424,12 +503,31 @@ async function init(): Promise<void> {
                 if (cells.length > 0) {
                     gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
 
+                    // Hilfsfunktion: Velocity zu Direction (0-8) konvertieren
+                    const getDirectionFromVelocity = (vx: number, vy: number): number => {
+                        if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) return 0;        // Keine Bewegung
+                        if (vx > 0.1 && Math.abs(vy) < 0.1) return 1;                   // Osten
+                        if (vx > 0.1 && vy > 0.1) return 2;                              // Südosten
+                        if (Math.abs(vx) < 0.1 && vy > 0.1) return 3;                   // Süden
+                        if (vx < -0.1 && vy > 0.1) return 4;                            // Südwesten
+                        if (vx < -0.1 && Math.abs(vy) < 0.1) return 5;                  // Westen
+                        if (vx < -0.1 && vy < -0.1) return 6;                           // Nordwesten
+                        if (Math.abs(vx) < 0.1 && vy < -0.1) return 7;                  // Norden
+                        if (vx > 0.1 && vy < -0.1) return 8;                            // Nordosten
+                        return 0;                                                        // Fallback
+                    };
+
                     cells.forEach(cell => {
                         // Geschwindigkeit packen: -1->0, 0->128, +1->255
                         const packedVelX = cell.velocityX < 0 ? 0 : (cell.velocityX > 0 ? 255 : 128);
                         const packedVelY = cell.velocityY < 0 ? 0 : (cell.velocityY > 0 ? 255 : 128);
 
-                        const pixel = new Uint8Array([cell.type, cell.teamId, packedVelX, packedVelY]);
+                        // Neue Struktur: g-Kanal enthält Team-ID + Direction (0-8)
+                        const encodedTeamId = cell.teamId;
+                        const direction = getDirectionFromVelocity(cell.velocityX, cell.velocityY);
+                        const combinedG = encodedTeamId + direction * 16;
+
+                        const pixel = new Uint8Array([cell.type, combinedG, packedVelX, packedVelY]);
                         gl.texSubImage2D(gl.TEXTURE_2D, 0, cell.x, cell.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
                     });
                 }
