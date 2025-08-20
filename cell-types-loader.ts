@@ -7,6 +7,7 @@ export interface CellTypeData {
     type: number;
     maxAge: number; // Maximale Lebensdauer in Ticks
     description: string;
+    color: [number, number, number]; // RGB-Farbe für den Display-Shader
 }
 
 // Interface für die gesamte Konfiguration
@@ -23,196 +24,224 @@ export const cellTypesConfig: CellTypesConfig = {
             "mass": 0.0,
             "type": 0,
             "maxAge": 0,
-            "description": "tot"
+            "description": "tot",
+            "color": [0.0, 0.0, 0.0] // Schwarz
         },
         "FIRE": {
             "id": 1,
             "mass": 0.2,
             "type": 3,
             "maxAge": 1500,
-            "description": "gas"
+            "description": "gas",
+            "color": [1.0, 0.5, 0.0] // Orange
         },
         "WATER": {
             "id": 2,
             "mass": 0.8,
             "type": 2,
             "maxAge": 3000,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.0, 0.5, 1.0] // Blau
         },
         "STEAM": {
             "id": 3,
             "mass": 0.1,
             "type": 3,
             "maxAge": 1000,
-            "description": "gas"
+            "description": "gas",
+            "color": [0.7, 0.7, 0.7] // Grau
         },
         "SAND": {
             "id": 4,
             "mass": 1.2,
             "type": 1,
             "maxAge": 5000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.9, 0.8, 0.6] // Gelb/beige
         },
         "WOOD": {
             "id": 5,
             "mass": 1.5,
             "type": 1,
             "maxAge": 8000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.6, 0.4, 0.2] // Braun
         },
         "STONE": {
             "id": 6,
             "mass": 2.0,
             "type": 1,
             "maxAge": 10000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.4, 0.4, 0.4] // Dunkelgrau
         },
         "WIND": {
             "id": 7,
             "mass": 0.05,
             "type": 3,
             "maxAge": 800,
-            "description": "gas"
+            "description": "gas",
+            "color": [0.8, 0.9, 1.0] // Hellblau/weiß
         },
         "LAVA": {
             "id": 8,
             "mass": 0.3,
             "type": 2,
             "maxAge": 2000,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [1.0, 0.2, 0.0] // Rot-orange
         },
         "OIL": {
             "id": 9,
             "mass": 0.6,
             "type": 2,
             "maxAge": 4000,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.3, 0.2, 0.1] // Dunkelbraun
         },
         "SMOKE": {
             "id": 10,
             "mass": 0.4,
             "type": 3,
             "maxAge": 1200,
-            "description": "gas"
+            "description": "gas",
+            "color": [0.2, 0.2, 0.2] // Dunkelgrau
         },
         "ICE": {
             "id": 11,
             "mass": 1.8,
             "type": 1,
             "maxAge": 6000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.7, 0.9, 1.0] // Hellblau
         },
         "DIRT": {
             "id": 12,
             "mass": 1.0,
             "type": 1,
             "maxAge": 4000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.5, 0.3, 0.1] // Braun
         },
         "METAL": {
             "id": 13,
             "mass": 2.5,
             "type": 1,
             "maxAge": 12000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.8, 0.8, 0.8] // Silber
         },
         "ACID": {
             "id": 14,
             "mass": 0.7,
             "type": 2,
             "maxAge": 2500,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.0, 1.0, 0.0] // Grün
         },
         "MUD": {
             "id": 15,
             "mass": 1.3,
             "type": 2,
             "maxAge": 3500,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.4, 0.2, 0.1] // Dunkelbraun
         },
         "PLANT": {
             "id": 16,
             "mass": 0.9,
             "type": 1,
             "maxAge": 7000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.2, 0.8, 0.2] // Grün
         },
         "CRYSTAL": {
             "id": 17,
             "mass": 1.6,
             "type": 1,
             "maxAge": 9000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.8, 0.2, 1.0] // Lila
         },
         "ELECTRICITY": {
             "id": 18,
             "mass": 0.5,
             "type": 3,
             "maxAge": 600,
-            "description": "gas"
+            "description": "gas",
+            "color": [1.0, 1.0, 0.0] // Gelb
         },
         "MAGMA": {
             "id": 19,
             "mass": 1.1,
             "type": 2,
             "maxAge": 3000,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.8, 0.1, 0.0] // Dunkelrot
         },
         "VAPOR": {
             "id": 20,
             "mass": 0.8,
             "type": 3,
             "maxAge": 900,
-            "description": "gas"
+            "description": "gas",
+            "color": [0.9, 0.9, 0.9] // Hellgrau
         },
         "CLAY": {
             "id": 21,
             "mass": 1.4,
             "type": 1,
             "maxAge": 6000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.7, 0.4, 0.3] // Rotbraun
         },
         "GRANITE": {
             "id": 22,
             "mass": 2.2,
             "type": 1,
             "maxAge": 15000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.5, 0.5, 0.5] // Grau
         },
         "POISON": {
             "id": 23,
             "mass": 0.6,
             "type": 2,
             "maxAge": 2000,
-            "description": "flüssig"
+            "description": "flüssig",
+            "color": [0.1, 0.5, 0.1] // Dunkelgrün
         },
         "GOLD": {
             "id": 24,
             "mass": 1.7,
             "type": 1,
             "maxAge": 20000,
-            "description": "fest"
+            "description": "fest",
+            "color": [1.0, 0.8, 0.0] // Gelb
         },
         "LIGHTNING": {
             "id": 25,
             "mass": 0.4,
             "type": 3,
             "maxAge": 400,
-            "description": "gas"
+            "description": "gas",
+            "color": [1.0, 1.0, 0.5] // Hellgelb
         },
         "DIAMOND": {
             "id": 26,
             "mass": 1.9,
             "type": 1,
             "maxAge": 30000,
-            "description": "fest"
+            "description": "fest",
+            "color": [0.5, 0.8, 1.0] // Hellblau
         },
         "PLASMA": {
             "id": 27,
             "mass": 0.3,
             "type": 3,
             "maxAge": 1000,
-            "description": "gas"
+            "description": "gas",
+            "color": [1.0, 0.5, 1.0] // Pink
         }
     },
     "typeDescriptions": {
@@ -241,6 +270,13 @@ export const type = new Uint32Array(
     Object.values(cellTypesConfig.cellTypes)
         .sort((a, b) => a.id - b.id)
         .map(cellType => cellType.type)
+);
+
+// Generiere Farben-Array aus Konfiguration
+export const colors = new Float32Array(
+    Object.values(cellTypesConfig.cellTypes)
+        .sort((a, b) => a.id - b.id)
+        .flatMap(cellType => cellType.color)
 );
 
 // Anzahl der Typen

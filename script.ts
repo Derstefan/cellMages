@@ -1,5 +1,5 @@
 // Import der State-Konstanten
-import { masses, type, getMaxAge } from './cell-types-loader.js';
+import { masses, type, colors, getMaxAge } from './cell-types-loader.js';
 import { SpellManager, type Cell } from './spells.js';
 
 // masses und type Arrays werden nur einmal beim Shader-Erstellen gesetzt
@@ -162,6 +162,10 @@ async function init(): Promise<void> {
     if (!displayFragmentShader) return;
     const displayProgram = createProgram(gl, vertexShader, displayFragmentShader);
     if (!displayProgram) return;
+
+    // State-Uniforms für Display-Shader nur einmal setzen (da sich diese Werte zur Laufzeit nicht ändern)
+    gl.useProgram(displayProgram);
+    gl.uniform1fv(gl.getUniformLocation(displayProgram, 'u_colors'), colors);
 
     // Wizard-Shader-Programm
     const wizardVertexSource = await loadShader('shaders/wizard-vertex-shader.glsl');

@@ -8,10 +8,16 @@ uniform float u_zoom;
 uniform vec2 u_pan;
 uniform vec2 u_simResolution;
 uniform float u_time;
+uniform float u_colors[84]; // 28 Zelltypen * 3 RGB-Komponenten
 // Wizard-Overlay wird in separatem Shader gezeichnet
 
 out vec4 fragColor;
 
+// Hilfsfunktion zum Abrufen der Farbe eines Zelltyps
+vec3 getCellColor(float cellType) {
+    int index = int(cellType) * 3;
+    return vec3(u_colors[index], u_colors[index + 1], u_colors[index + 2]);
+}
 
 float blink(float teamId) {
     float blinkPeriod = 1320.0;
@@ -82,14 +88,14 @@ void main() {
        fadeFactor = float(ticksLeft) / 400.0; // Linear von 0 bis 1 im Bereich 0-400
     }
 
-    // Alle Zelltypen mit entsprechenden Farben (28 Elemente)
+    // Alle Zelltypen mit entsprechenden Farben aus dem Array
     if (cellType == 0.0) {
         // 0 = death (schwarz)
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     } else if (cellType == 1.0) {
-        // 1 = fire (orange) - GEFÄHRLICH, blinkt!
-        vec3 fireColor = vec3(1.0, 0.5, 0.0);
+        // 1 = fire - GEFÄHRLICH, blinkt!
+        vec3 fireColor = getCellColor(cellType);
         float baseBrightness = 0.6 + 0.4; // Fester Wert statt age
         // Sinus-Blinken mit 1 Sekunde Periode (2π/1000ms)
         float blinkFactor = blink(teamId);
@@ -97,44 +103,44 @@ void main() {
         fragColor = vec4(fireColor * brightness, 1.0);
         return;
     } else if (cellType == 2.0) {
-        // 2 = water (blau)
-        vec3 waterColor = vec3(0.0, 0.5, 1.0);
+        // 2 = water
+        vec3 waterColor = getCellColor(cellType);
         float brightness = 0.5 + 0.5; // Fester Wert statt age
         fragColor = vec4(waterColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 3.0) {
-        // 3 = steam (grau)
-        vec3 steamColor = vec3(0.7, 0.7, 0.7);
+        // 3 = steam
+        vec3 steamColor = getCellColor(cellType);
         float brightness = 0.4 + 0.6; // Fester Wert statt age
         fragColor = vec4(steamColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 4.0) {
-        // 4 = sand (gelb/beige)
-        vec3 sandColor = vec3(0.9, 0.8, 0.6);
+        // 4 = sand
+        vec3 sandColor = getCellColor(cellType);
         float brightness = 0.5 + 0.5; // Fester Wert statt age
         fragColor = vec4(sandColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 5.0) {
-        // 5 = wood (braun)
-        vec3 woodColor = vec3(0.6, 0.4, 0.2);
+        // 5 = wood
+        vec3 woodColor = getCellColor(cellType);
         float brightness = 0.4 + 0.6; // Fester Wert statt age
         fragColor = vec4(woodColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 6.0) {
-        // 6 = stone (dunkelgrau)
-        vec3 stoneColor = vec3(0.4, 0.4, 0.4);
+        // 6 = stone
+        vec3 stoneColor = getCellColor(cellType);
         float brightness = 0.3 + 0.7; // Fester Wert statt age
         fragColor = vec4(stoneColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 7.0) {
-        // 7 = wind (hellblau/weiß)
-        vec3 windColor = vec3(0.8, 0.9, 1.0);
+        // 7 = wind
+        vec3 windColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(windColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 8.0) {
-        // 8 = lava (rot-orange) - GEFÄHRLICH, blinkt!
-        vec3 lavaColor = vec3(1.0, 0.2, 0.0);
+        // 8 = lava - GEFÄHRLICH, blinkt!
+        vec3 lavaColor = getCellColor(cellType);
         float baseBrightness = 0.7 + 0.3; // Fester Wert statt age
         // Sinus-Blinken mit 1 Sekunde Periode (2π/1000ms)
          float blinkFactor = blink(teamId);
@@ -142,116 +148,116 @@ void main() {
         fragColor = vec4(lavaColor * brightness, 1.0);
         return;
     } else if (cellType == 9.0) {
-        // 9 = oil (dunkelbraun)
-        vec3 oilColor = vec3(0.3, 0.2, 0.1);
+        // 9 = oil
+        vec3 oilColor = getCellColor(cellType);
         float brightness = 0.4 + 0.6; // Fester Wert statt age
         fragColor = vec4(oilColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 10.0) {
-        // 10 = smoke (dunkelgrau)
-        vec3 smokeColor = vec3(0.2, 0.2, 0.2);
+        // 10 = smoke
+        vec3 smokeColor = getCellColor(cellType);
         float brightness = 0.3 + 0.7; // Fester Wert statt age
         fragColor = vec4(smokeColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 11.0) {
-        // 11 = ice (hellblau)
-        vec3 iceColor = vec3(0.7, 0.9, 1.0);
+        // 11 = ice
+        vec3 iceColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(iceColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 12.0) {
-        // 12 = dirt (braun)
-        vec3 dirtColor = vec3(0.5, 0.3, 0.1);
+        // 12 = dirt
+        vec3 dirtColor = getCellColor(cellType);
         float brightness = 0.4 + 0.6; // Fester Wert statt age
         fragColor = vec4(dirtColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 13.0) {
-        // 13 = metal (silber)
-        vec3 metalColor = vec3(0.8, 0.8, 0.8);
+        // 13 = metal
+        vec3 metalColor = getCellColor(cellType);
         float brightness = 0.5 + 0.5; // Fester Wert statt age
         fragColor = vec4(metalColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 14.0) {
-        // 14 = acid (grün)
-        vec3 acidColor = vec3(0.0, 1.0, 0.0);
+        // 14 = acid
+        vec3 acidColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(acidColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 15.0) {
-        // 15 = mud (dunkelbraun)
-        vec3 mudColor = vec3(0.4, 0.2, 0.1);
+        // 15 = mud
+        vec3 mudColor = getCellColor(cellType);
         float brightness = 0.3 + 0.7; // Fester Wert statt age
         fragColor = vec4(mudColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 16.0) {
-        // 16 = plant (grün)
-        vec3 plantColor = vec3(0.2, 0.8, 0.2);
+        // 16 = plant
+        vec3 plantColor = getCellColor(cellType);
         float brightness = 0.5 + 0.5; // Fester Wert statt age
         fragColor = vec4(plantColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 17.0) {
-        // 17 = crystal (lila)
-        vec3 crystalColor = vec3(0.8, 0.2, 1.0);
+        // 17 = crystal
+        vec3 crystalColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(crystalColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 18.0) {
-        // 18 = electricity (gelb)
-        vec3 electricityColor = vec3(1.0, 1.0, 0.0);
+        // 18 = electricity
+        vec3 electricityColor = getCellColor(cellType);
         float brightness = 0.7 + 0.3; // Fester Wert statt age
         fragColor = vec4(electricityColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 19.0) {
-        // 19 = magma (dunkelrot)
-        vec3 magmaColor = vec3(0.8, 0.1, 0.0);
+        // 19 = magma
+        vec3 magmaColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(magmaColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 20.0) {
-        // 20 = vapor (hellgrau)
-        vec3 vaporColor = vec3(0.9, 0.9, 0.9);
+        // 20 = vapor
+        vec3 vaporColor = getCellColor(cellType);
         float brightness = 0.5 + 0.5; // Fester Wert statt age
         fragColor = vec4(vaporColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 21.0) {
-        // 21 = clay (rotbraun)
-        vec3 clayColor = vec3(0.7, 0.4, 0.3);
+        // 21 = clay
+        vec3 clayColor = getCellColor(cellType);
         float brightness = 0.4 + 0.6; // Fester Wert statt age
         fragColor = vec4(clayColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 22.0) {
-        // 22 = granite (grau)
-        vec3 graniteColor = vec3(0.5, 0.5, 0.5);
+        // 22 = granite
+        vec3 graniteColor = getCellColor(cellType);
         float brightness = 0.3 + 0.7; // Fester Wert statt age
         fragColor = vec4(graniteColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 23.0) {
-        // 23 = poison (dunkelgrün)
-        vec3 poisonColor = vec3(0.1, 0.5, 0.1);
+        // 23 = poison
+        vec3 poisonColor = getCellColor(cellType);
         float brightness = 0.4 + 0.4; // Fester Wert statt age
         fragColor = vec4(poisonColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 24.0) {
-        // 24 = gold (gold)
-        vec3 goldColor = vec3(1.0, 0.8, 0.0);
+        // 24 = gold
+        vec3 goldColor = getCellColor(cellType);
         float brightness = 0.6 + 0.4; // Fester Wert statt age
         fragColor = vec4(goldColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 25.0) {
-        // 25 = lightning (hellgelb)
-        vec3 lightningColor = vec3(1.0, 1.0, 0.5);
+        // 25 = lightning
+        vec3 lightningColor = getCellColor(cellType);
         float brightness = 0.8 + 0.2; // Fester Wert statt age
         fragColor = vec4(lightningColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 26.0) {
-        // 26 = diamond (hellblau)
-        vec3 diamondColor = vec3(0.5, 0.8, 1.0);
+        // 26 = diamond
+        vec3 diamondColor = getCellColor(cellType);
         float brightness = 0.7 + 0.3; // Fester Wert statt age
         fragColor = vec4(diamondColor * brightness * fadeFactor, 1.0);
         return;
     } else if (cellType == 27.0) {
-        // 27 = plasma (pink) - GEFÄHRLICH, blinkt!
-        vec3 plasmaColor = vec3(1.0, 0.5, 1.0);
+        // 27 = plasma - GEFÄHRLICH, blinkt!
+        vec3 plasmaColor = getCellColor(cellType);
         float baseBrightness = 0.6 + 0.4; // Fester Wert statt age
         // Sinus-Blinken mit 1 Sekunde Periode (2π/1000ms)
          float blinkFactor = blink(teamId);
