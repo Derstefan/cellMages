@@ -1,6 +1,7 @@
 // Import der State-Konstanten
 import { masses, type, colors, getMaxAge } from './cell-types-loader.js';
 import { SpellManager, type Cell } from './spells.js';
+import { MapGenerator } from './mapGenerator.js';
 
 // masses und type Arrays werden nur einmal beim Shader-Erstellen gesetzt
 
@@ -23,19 +24,7 @@ interface Velocity {
     y: number;
 }
 
-// Hilfsfunktion: Velocity zu Direction (0-8) konvertieren
-const getDirectionFromVelocity = (vx: number, vy: number): number => {
-    if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) return 0;        // Keine Bewegung
-    if (vx > 0.1 && Math.abs(vy) < 0.1) return 1;                   // Osten
-    if (vx > 0.1 && vy > 0.1) return 2;                              // Südosten
-    if (Math.abs(vx) < 0.1 && vy > 0.1) return 3;                   // Süden
-    if (vx < -0.1 && vy > 0.1) return 4;                            // Südwesten
-    if (vx < -0.1 && Math.abs(vy) < 0.1) return 5;                  // Westen
-    if (vx < -0.1 && vy < -0.1) return 6;                           // Nordwesten
-    if (Math.abs(vx) < 0.1 && vy < -0.1) return 7;                  // Norden
-    if (vx > 0.1 && vy < -0.1) return 8;                            // Nordosten
-    return 0;                                                        // Fallback
-};
+
 
 // Hauptfunktion für die Anwendung
 async function init(): Promise<void> {
@@ -86,8 +75,9 @@ async function init(): Promise<void> {
     let lastMouseX = 0;
     let lastMouseY = 0;
 
-    // Spell-Manager initialisieren
+    // Spell-Manager und Map-Generator initialisieren
     const spellManager = new SpellManager();
+    const mapGenerator = new MapGenerator();
 
     // Wizard-Steuerung
     let wizard: Wizard = {
@@ -244,66 +234,8 @@ async function init(): Promise<void> {
     const DIAMOND = 26;
     const PLASMA = 27;
 
-    // Startzustand erstellen (zufällig)
-    const initialData = new Uint8Array(simWidth * simWidth * 4);
-    for (let i = 0; i < initialData.length; i += 4) {
-        if (Math.random() < 0.001) { // Startdichte
-            // Zufälliger Zelltyp: 0=death, 1-27 für alle Elemente
-            const cellType = Math.floor(Math.random() * 28);
-
-            // Zufällige Team-ID (0-15)
-            const teamId = Math.floor(Math.random() * 7);
-
-            // Diskrete 9 Richtungen (none + 8 Nachbarn)
-            const dirs: Velocity[] = [
-                { x: 0, y: 0 },   // none
-                { x: 0, y: -1 },  // up
-                { x: -1, y: 0 },  // left
-                { x: 0, y: 1 },   // down
-                { x: 1, y: 0 },   // right
-                { x: -1, y: -1 }, // up-left
-                { x: 1, y: -1 },  // up-right
-                { x: -1, y: 1 },  // down-left
-                { x: 1, y: 1 }    // down-right
-            ];
-            const choice = dirs[Math.floor(Math.random() * dirs.length)];
-            const velocityX = choice.x;
-            const velocityY = choice.y;
-
-
-            // Neue Struktur: g-Kanal enthält Team-ID + Direction, b und a enthalten stepsLeft als 16-Bit
-            const maxAge = getMaxAge(cellType);
-            const encodedTeamId = teamId;
-            const stepsLeft = Math.floor(maxAge);
-            const direction = getDirectionFromVelocity(velocityX, velocityY);
-            const combinedG = encodedTeamId + direction * 16;
-
-            // Steps Left auf 2 Bytes aufteilen (16-Bit)
-            const stepsLeftHigh = (stepsLeft >> 8) & 0xFF;  // Höhere 8 Bits
-            const stepsLeftLow = stepsLeft & 0xFF;           // Niedere 8 Bits
-
-            // Gefüllter Kreis mit Radius 2 um das aktuelle Zentrum zeichnen
-            const centerIndex = (i >>> 2);
-            const centerX = centerIndex % simWidth;
-            const centerY = Math.floor(centerIndex / simHeight);
-            const radius = 10;
-            const r2 = radius * radius;
-            for (let dy = -radius; dy <= radius; dy++) {
-                const y = centerY + dy;
-                if (y < 0 || y >= simHeight) continue;
-                for (let dx = -radius; dx <= radius; dx++) {
-                    if (dx * dx + dy * dy > r2) continue;
-                    const x = centerX + dx;
-                    if (x < 0 || x >= simWidth) continue;
-                    const j = ((y * simWidth + x) << 2);
-                    initialData[j] = cellType;            // R: Typ
-                    initialData[j + 1] = combinedG;       // G: Team-ID + Direction
-                    initialData[j + 2] = stepsLeftHigh;   // B: Steps Left höhere 8 Bits
-                    initialData[j + 3] = stepsLeftLow;    // A: Steps Left niedere 8 Bits
-                }
-            }
-        }
-    }
+    // Startzustand mit MapGenerator erstellen (Template 0: Zufällige Verteilung)
+    const initialData = mapGenerator.getTemplate(5)?.generate(simWidth, simHeight) || new Uint8Array(simWidth * simHeight * 4);
     gl.bindTexture(gl.TEXTURE_2D, textures[0]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simWidth, simHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, initialData);
 
@@ -532,7 +464,19 @@ async function init(): Promise<void> {
                         const encodedTeamId = cell.teamId;
                         const maxAge = getMaxAge(cell.type);
                         const stepsLeft = Math.floor(maxAge);
-                        const direction = getDirectionFromVelocity(cell.velocityX, cell.velocityY);
+
+                        // Velocity zu Direction (0-8) konvertieren
+                        let direction = 0;
+                        if (Math.abs(cell.velocityX) < 0.1 && Math.abs(cell.velocityY) < 0.1) direction = 0;
+                        else if (cell.velocityX > 0.1 && Math.abs(cell.velocityY) < 0.1) direction = 1;
+                        else if (cell.velocityX > 0.1 && cell.velocityY > 0.1) direction = 2;
+                        else if (Math.abs(cell.velocityX) < 0.1 && cell.velocityY > 0.1) direction = 3;
+                        else if (cell.velocityX < -0.1 && cell.velocityY > 0.1) direction = 4;
+                        else if (cell.velocityX < -0.1 && Math.abs(cell.velocityY) < 0.1) direction = 5;
+                        else if (cell.velocityX < -0.1 && cell.velocityY < -0.1) direction = 6;
+                        else if (Math.abs(cell.velocityX) < 0.1 && cell.velocityY < -0.1) direction = 7;
+                        else if (cell.velocityX > 0.1 && cell.velocityY < -0.1) direction = 8;
+
                         const combinedG = encodedTeamId + direction * 16;
 
                         // Steps Left auf 2 Bytes aufteilen (16-Bit)
@@ -660,6 +604,32 @@ async function init(): Promise<void> {
             console.log('Verfügbare Spells:');
             spellManager.getAllSpells().forEach((spell, index) => {
                 console.log(`${index}: ${spell.getName()} (${spell.getParameters().cellType})`);
+            });
+        }
+
+        // Map-Template wechseln mit M
+        if (e.code === 'KeyM') {
+            const currentTemplateIndex = Math.floor(Math.random() * mapGenerator.getTemplateCount());
+            const template = mapGenerator.getTemplate(currentTemplateIndex);
+            if (template) {
+                console.log(`Map-Template gewechselt zu: ${template.name} - ${template.description}`);
+
+                // Neue Map generieren und in die aktuelle Textur laden
+                const newMapData = template.generate(simWidth, simHeight);
+                gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simWidth, simHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, newMapData);
+
+                // Wizard zur Mitte zurücksetzen
+                wizard.x = Math.floor(simWidth / 2);
+                wizard.y = Math.floor(simHeight / 2);
+            }
+        }
+
+        // Alle verfügbaren Map-Templates anzeigen mit N
+        if (e.code === 'KeyN') {
+            console.log('Verfügbare Map-Templates:');
+            mapGenerator.getAllTemplates().forEach((template, index) => {
+                console.log(`${index}: ${template.name} - ${template.description}`);
             });
         }
     });
