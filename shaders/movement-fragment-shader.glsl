@@ -374,11 +374,11 @@ void main() {
             return;
         }
         if(isDeathTarget){
-            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.0, 0.0);
             return;
         }
         if(canMix(hereType, targetType)){
-            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.5, 0.5);
+            fragColor = vec4(float(DEATH) / 255.0, here.g, 0.0, 0.0);
             return;
       }
         if((isTighter( hereType,targetType)  && targetType != hereType && !isSolid(hereType))){ 
@@ -414,7 +414,7 @@ void main() {
 
     //can mix forward
     if(canMix(hereType, targetType)){
-            fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.5, 0.5);
+            fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.0, 0.0);
             return;
     }
     //check change forward
@@ -430,7 +430,7 @@ void main() {
             return;
     }
     if(isDeathTarget){
-        fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.5, 0.5);
+        fragColor = vec4(float(DEATH) / 255.0, encodeTeamIdAndDirection(0.0, 0.0), 0.0, 0.0);
         return;
     }
     fragColor = vec4(hereType / 255.0, here.g, here.b, here.a);

@@ -66,27 +66,26 @@ void main() {
     }
 
     float cellType = floor(cellData.r * 255.0 + 0.5);
-    // Neue Struktur: g-Kanal enthält Team-ID + ticksLeft, b-Kanal enthält velocityX
+    // Neue Struktur: g-Kanal enthält Team-ID + direction, b/a-Kanäle enthalten ticksLeft
     float combinedG = floor(cellData.g * 255.0 + 0.5);
-    float teamId = combinedG * 0.0625; // Bits 0-3: Team-ID (0-15)
-    float ticksLeft = (combinedG * 0.0625) * 200.0; // Bits 4-7: ticksLeft (0-15, skaliert auf 0-3000)
-    float velocityX = (cellData.b - 0.5) * 2.0; // b-Kanal jetzt für velocityX
+    float teamId = floor(combinedG * 0.0625); // Bits 0-3: Team-ID (0-15)
+    float direction = floor(combinedG * 0.0625); // Bits 4-7: Direction (0-8)
     
-    // Fade-Effekt basierend auf ticksLeft: 0-60 = ausfadend, 60+ = voll sichtbar
+    // ticksLeft aus b und a Kanälen (16-Bit: 0-65535)
+    float ticksLeftHigh = floor(cellData.b * 255.0);
+    float ticksLeftLow = floor(cellData.a * 255.0);
+    float ticksLeft = ticksLeftHigh * 256.0 + ticksLeftLow;
+    
+    // Fade-Effekt basierend auf ticksLeft: 0-400 = ausfadend, 400+ = voll sichtbar
     float fadeFactor = 1.0;
-    if (ticksLeft <= 60.0) {
-        fadeFactor = ticksLeft / 60.0; // Linear von 0 bis 1 im Bereich 0-60
+    if (ticksLeft <= 400.0) {
+       fadeFactor = float(ticksLeft) / 400.0; // Linear von 0 bis 1 im Bereich 0-400
     }
-    float age = floor(cellData.a * 255.0 + 0.5);
 
     // Alle Zelltypen mit entsprechenden Farben (28 Elemente)
     if (cellType == 0.0) {
-        // 0 = death (schwarz) oder Wizard-Marker im velocityX-Kanal färbt grün
-        if (velocityX > 0.9) { // velocityX > 0.9 entspricht etwa 255 im ursprünglichen System
-            fragColor = vec4(0.2, 0.9, 0.2, 1.0);
-        } else {
-            fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-        }
+        // 0 = death (schwarz)
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     } else if (cellType == 1.0) {
         // 1 = fire (orange) - GEFÄHRLICH, blinkt!

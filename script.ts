@@ -23,6 +23,20 @@ interface Velocity {
     y: number;
 }
 
+// Hilfsfunktion: Velocity zu Direction (0-8) konvertieren
+const getDirectionFromVelocity = (vx: number, vy: number): number => {
+    if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) return 0;        // Keine Bewegung
+    if (vx > 0.1 && Math.abs(vy) < 0.1) return 1;                   // Osten
+    if (vx > 0.1 && vy > 0.1) return 2;                              // Südosten
+    if (Math.abs(vx) < 0.1 && vy > 0.1) return 3;                   // Süden
+    if (vx < -0.1 && vy > 0.1) return 4;                            // Südwesten
+    if (vx < -0.1 && Math.abs(vy) < 0.1) return 5;                  // Westen
+    if (vx < -0.1 && vy < -0.1) return 6;                           // Nordwesten
+    if (Math.abs(vx) < 0.1 && vy < -0.1) return 7;                  // Norden
+    if (vx > 0.1 && vy < -0.1) return 8;                            // Nordosten
+    return 0;                                                        // Fallback
+};
+
 // Hauptfunktion für die Anwendung
 async function init(): Promise<void> {
     const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement;
@@ -252,16 +266,17 @@ async function init(): Promise<void> {
             const velocityX = choice.x;
             const velocityY = choice.y;
 
-            // Packen als Bytes: -1->0, 0->128, +1->255
-            const packedVelX = velocityX < 0 ? 0 : (velocityX > 0 ? 255 : 128);
-            const packedVelY = velocityY < 0 ? 0 : (velocityY > 0 ? 255 : 128);
 
-            // Neue Struktur: g-Kanal enthält Team-ID + ticksLeft
-            // Team-ID in Bits 0-3 (0-15), ticksLeft in Bits 4-7 (0-15, skaliert auf 0-3000)
+            // Neue Struktur: g-Kanal enthält Team-ID + Direction, b und a enthalten stepsLeft als 16-Bit
             const maxAge = getMaxAge(cellType);
             const encodedTeamId = teamId;
-            const encodedTicks = Math.floor(maxAge * 0.075); // 15.0 / 200.0 = 0.075 (für 0-3000 Skalierung)
-            const combinedG = encodedTeamId + encodedTicks * 16;
+            const stepsLeft = Math.floor(maxAge);
+            const direction = getDirectionFromVelocity(velocityX, velocityY);
+            const combinedG = encodedTeamId + direction * 16;
+
+            // Steps Left auf 2 Bytes aufteilen (16-Bit)
+            const stepsLeftHigh = (stepsLeft >> 8) & 0xFF;  // Höhere 8 Bits
+            const stepsLeftLow = stepsLeft & 0xFF;           // Niedere 8 Bits
 
             // Gefüllter Kreis mit Radius 2 um das aktuelle Zentrum zeichnen
             const centerIndex = (i >>> 2);
@@ -278,9 +293,9 @@ async function init(): Promise<void> {
                     if (x < 0 || x >= simWidth) continue;
                     const j = ((y * simWidth + x) << 2);
                     initialData[j] = cellType;            // R: Typ
-                    initialData[j + 1] = combinedG;       // G: Team-ID + ticksLeft
-                    initialData[j + 2] = packedVelX;      // B: Velocity X (0/128/255)
-                    initialData[j + 3] = packedVelY;      // A: Velocity Y (0/128/255)
+                    initialData[j + 1] = combinedG;       // G: Team-ID + Direction
+                    initialData[j + 2] = stepsLeftHigh;   // B: Steps Left höhere 8 Bits
+                    initialData[j + 3] = stepsLeftLow;    // A: Steps Left niedere 8 Bits
                 }
             }
         }
@@ -329,9 +344,8 @@ async function init(): Promise<void> {
                 // Pixel-Index im Array berechnen
                 const pixelIndex = ((simHeight - 1 - y) * simWidth + x) * 4; // Y ist in WebGL invertiert
                 const cellType = pixelData[pixelIndex];     // R-Kanal enthält den Zelltyp
-                // g-Kanal enthält Team-ID + ticksLeft, extrahiere Team-ID (Bits 0-3)
-                const combinedG = pixelData[pixelIndex + 1];
-                const teamId = combinedG & 0x0F; // Nur die unteren 4 Bits (Team-ID)
+                // g-Kanal enthält nur Team-ID
+                const teamId = pixelData[pixelIndex + 1];
 
                 // Prüfe ob es eine gefährliche Zelle ist
                 if (dangerousTypes.includes(cellType)) {
@@ -503,19 +517,7 @@ async function init(): Promise<void> {
                 if (cells.length > 0) {
                     gl.bindTexture(gl.TEXTURE_2D, textures[currentTextureIndex]);
 
-                    // Hilfsfunktion: Velocity zu Direction (0-8) konvertieren
-                    const getDirectionFromVelocity = (vx: number, vy: number): number => {
-                        if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) return 0;        // Keine Bewegung
-                        if (vx > 0.1 && Math.abs(vy) < 0.1) return 1;                   // Osten
-                        if (vx > 0.1 && vy > 0.1) return 2;                              // Südosten
-                        if (Math.abs(vx) < 0.1 && vy > 0.1) return 3;                   // Süden
-                        if (vx < -0.1 && vy > 0.1) return 4;                            // Südwesten
-                        if (vx < -0.1 && Math.abs(vy) < 0.1) return 5;                  // Westen
-                        if (vx < -0.1 && vy < -0.1) return 6;                           // Nordwesten
-                        if (Math.abs(vx) < 0.1 && vy < -0.1) return 7;                  // Norden
-                        if (vx > 0.1 && vy < -0.1) return 8;                            // Nordosten
-                        return 0;                                                        // Fallback
-                    };
+
 
                     cells.forEach(cell => {
                         // Geschwindigkeit packen: -1->0, 0->128, +1->255
@@ -524,10 +526,16 @@ async function init(): Promise<void> {
 
                         // Neue Struktur: g-Kanal enthält Team-ID + Direction (0-8)
                         const encodedTeamId = cell.teamId;
+                        const maxAge = getMaxAge(cell.type);
+                        const stepsLeft = Math.floor(maxAge);
                         const direction = getDirectionFromVelocity(cell.velocityX, cell.velocityY);
                         const combinedG = encodedTeamId + direction * 16;
 
-                        const pixel = new Uint8Array([cell.type, combinedG, packedVelX, packedVelY]);
+                        // Steps Left auf 2 Bytes aufteilen (16-Bit)
+                        const stepsLeftHigh = (stepsLeft >> 8) & 0xFF;  // Höhere 8 Bits
+                        const stepsLeftLow = stepsLeft & 0xFF;           // Niedere 8 Bits
+
+                        const pixel = new Uint8Array([cell.type, combinedG, stepsLeftHigh, stepsLeftLow]);
                         gl.texSubImage2D(gl.TEXTURE_2D, 0, cell.x, cell.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
                     });
                 }

@@ -16,16 +16,28 @@ vec4 readCell(vec2 offset) {
     return texture(u_texture, clamp(coord, 0.0, 1.0));
 }
 
-// Hilfsfunktionen für Team-ID und Direction aus dem g-Kanal
+// Hilfsfunktionen für Team-ID und Steps Left
 float extractTeamId(float gChannel) {
-    // Bits 0-3: Team-ID (0-15)
-    return floor(gChannel * 255.0) * 0.0625; // 16.0 / 255.0 = 0.0625
+    // g-Kanal enthält nur Team-ID (0-15)
+    return floor(gChannel * 255.0);
 }
 
-float extractDirection(float gChannel) {
-    // Bits 4-7: Direction (0-8, 9 Zustände)
-    float rawDirection = floor(gChannel * 255.0 * 0.0625); // Bits 4-7
-    return rawDirection;
+float extractStepsLeft(float bChannel, float aChannel) {
+    // b und a Kanäle enthalten stepsLeft als 16-Bit (0-65535)
+    // b-Kanal: höhere 8 Bits, a-Kanal: niedere 8 Bits
+    float stepsHigh = floor(bChannel * 255.0);
+    float stepsLow = floor(aChannel * 255.0);
+    return stepsHigh * 256.0 + stepsLow;
+}
+
+float encodeStepsLeftHigh(float stepsLeft) {
+    // Konvertiere höhere 8 Bits von stepsLeft zu 0-1 Bereich
+    return floor(stepsLeft / 256.0) / 255.0;
+}
+
+float encodeStepsLeftLow(float stepsLeft) {
+    // Konvertiere niedere 8 Bits von stepsLeft zu 0-1 Bereich
+    return mod(stepsLeft, 256.0) / 255.0;
 }
 
 float encodeTeamIdAndDirection(float teamId, float direction) {
@@ -68,6 +80,9 @@ float getDirection(vec2 velocity){
     return 0.0;
 }
 
+
+// Diese Funktionen werden nicht mehr benötigt, da stepsLeft jetzt über b und a Kanäle kodiert wird
+#define IMMORTAL_STEPS 65000.0
 // Zelltypen-Konstanten (28 Elemente)
 #define DEATH 0
 #define FIRE 1
@@ -333,14 +348,21 @@ void main() {
     // Optimierte Zellstruktur-Auswertung
     float cellType = floor(self.r * 255.0 + 0.5);
     float teamId = extractTeamId(self.g); // Aus g-Kanal extrahieren
-    float direction = extractDirection(self.g); // Aus g-Kanal extrahieren
-    vec2 velocity = getVelocity(direction);
+    float stepsLeft = extractStepsLeft(self.b, self.a); // Aus b und a Kanälen extrahieren
 
     // Neue Werte für Ausgabe
     float newType = cellType;
-    vec2 newVelocity = velocity;
+    float newStepsLeft = stepsLeft;
+    vec2 newVelocity = vec2(0.0, 0.0);
+    float newTeamId = teamId;
 
-    // Keine ticksLeft-Logik mehr nötig, da jetzt Direction verwendet wird
+    // Steps Left dekrementieren (aber nicht unter 0)
+    if (stepsLeft > 0.0 && stepsLeft < IMMORTAL_STEPS) {
+        newStepsLeft = max(0.0, stepsLeft - 1.0);
+    } else if (stepsLeft == 0.0) {
+        fragColor = vec4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
 
     // Optimierte Nachbarzählung - jetzt 28 Typen
     int neighbors[28];
@@ -370,6 +392,7 @@ void main() {
                 if (transitionResult >= 0) {
                     newType = float(transitionResult);
                     newVelocity = vec2(0.0, 0.0);
+                    newTeamId = teamId;
                     break;
                 }
             }
@@ -380,9 +403,10 @@ void main() {
     // Optimierte Ausgabe
     fragColor = vec4(
         newType / 255.0,
-        self.g,
-        (newVelocity.x + 1.0) * 0.5,
-        (newVelocity.y + 1.0) * 0.5
+        self.g, // Team-ID + Direction bleibt unverändert TODO: change it!
+       // encodeTeamIdAndDirection(newTeamId, getDirection(newVelocity)),
+        encodeStepsLeftHigh(newStepsLeft), // Neue stepsLeft höhere 8 Bits in b-Kanal
+        encodeStepsLeftLow(newStepsLeft)   // Neue stepsLeft niedere 8 Bits in a-Kanal
     );
 }
 

@@ -29,189 +29,189 @@ export const cellTypesConfig: CellTypesConfig = {
             "id": 1,
             "mass": 0.2,
             "type": 3,
-            "maxAge": 150,
+            "maxAge": 1500,
             "description": "gas"
         },
         "WATER": {
             "id": 2,
             "mass": 0.8,
             "type": 2,
-            "maxAge": 300,
+            "maxAge": 3000,
             "description": "flüssig"
         },
         "STEAM": {
             "id": 3,
             "mass": 0.1,
             "type": 3,
-            "maxAge": 100,
+            "maxAge": 1000,
             "description": "gas"
         },
         "SAND": {
             "id": 4,
             "mass": 1.2,
             "type": 1,
-            "maxAge": 500,
+            "maxAge": 5000,
             "description": "fest"
         },
         "WOOD": {
             "id": 5,
             "mass": 1.5,
             "type": 1,
-            "maxAge": 800,
+            "maxAge": 8000,
             "description": "fest"
         },
         "STONE": {
             "id": 6,
             "mass": 2.0,
             "type": 1,
-            "maxAge": 1000,
+            "maxAge": 10000,
             "description": "fest"
         },
         "WIND": {
             "id": 7,
             "mass": 0.05,
             "type": 3,
-            "maxAge": 80,
+            "maxAge": 800,
             "description": "gas"
         },
         "LAVA": {
             "id": 8,
             "mass": 0.3,
             "type": 2,
-            "maxAge": 200,
+            "maxAge": 2000,
             "description": "flüssig"
         },
         "OIL": {
             "id": 9,
             "mass": 0.6,
             "type": 2,
-            "maxAge": 400,
+            "maxAge": 4000,
             "description": "flüssig"
         },
         "SMOKE": {
             "id": 10,
             "mass": 0.4,
             "type": 3,
-            "maxAge": 120,
+            "maxAge": 1200,
             "description": "gas"
         },
         "ICE": {
             "id": 11,
             "mass": 1.8,
             "type": 1,
-            "maxAge": 600,
+            "maxAge": 6000,
             "description": "fest"
         },
         "DIRT": {
             "id": 12,
             "mass": 1.0,
             "type": 1,
-            "maxAge": 400,
+            "maxAge": 4000,
             "description": "fest"
         },
         "METAL": {
             "id": 13,
             "mass": 2.5,
             "type": 1,
-            "maxAge": 1200,
+            "maxAge": 12000,
             "description": "fest"
         },
         "ACID": {
             "id": 14,
             "mass": 0.7,
             "type": 2,
-            "maxAge": 250,
+            "maxAge": 2500,
             "description": "flüssig"
         },
         "MUD": {
             "id": 15,
             "mass": 1.3,
             "type": 2,
-            "maxAge": 350,
+            "maxAge": 3500,
             "description": "flüssig"
         },
         "PLANT": {
             "id": 16,
             "mass": 0.9,
             "type": 1,
-            "maxAge": 700,
+            "maxAge": 7000,
             "description": "fest"
         },
         "CRYSTAL": {
             "id": 17,
             "mass": 1.6,
             "type": 1,
-            "maxAge": 900,
+            "maxAge": 9000,
             "description": "fest"
         },
         "ELECTRICITY": {
             "id": 18,
             "mass": 0.5,
             "type": 3,
-            "maxAge": 60,
+            "maxAge": 600,
             "description": "gas"
         },
         "MAGMA": {
             "id": 19,
             "mass": 1.1,
             "type": 2,
-            "maxAge": 300,
+            "maxAge": 3000,
             "description": "flüssig"
         },
         "VAPOR": {
             "id": 20,
             "mass": 0.8,
             "type": 3,
-            "maxAge": 90,
+            "maxAge": 900,
             "description": "gas"
         },
         "CLAY": {
             "id": 21,
             "mass": 1.4,
             "type": 1,
-            "maxAge": 600,
+            "maxAge": 6000,
             "description": "fest"
         },
         "GRANITE": {
             "id": 22,
             "mass": 2.2,
             "type": 1,
-            "maxAge": 1500,
+            "maxAge": 15000,
             "description": "fest"
         },
         "POISON": {
             "id": 23,
             "mass": 0.6,
             "type": 2,
-            "maxAge": 200,
+            "maxAge": 2000,
             "description": "flüssig"
         },
         "GOLD": {
             "id": 24,
             "mass": 1.7,
             "type": 1,
-            "maxAge": 2000,
+            "maxAge": 20000,
             "description": "fest"
         },
         "LIGHTNING": {
             "id": 25,
             "mass": 0.4,
             "type": 3,
-            "maxAge": 40,
+            "maxAge": 400,
             "description": "gas"
         },
         "DIAMOND": {
             "id": 26,
             "mass": 1.9,
             "type": 1,
-            "maxAge": 3000,
+            "maxAge": 30000,
             "description": "fest"
         },
         "PLASMA": {
             "id": 27,
             "mass": 0.3,
             "type": 3,
-            "maxAge": 100,
+            "maxAge": 1000,
             "description": "gas"
         }
     },
