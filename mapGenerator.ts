@@ -1,23 +1,23 @@
 import { getMaxAge } from './cell-types-loader.js';
 // Import template functions from documents
-import { generateRandomDistribution } from './templates/01-zufaellige-verteilung.js';
-import { generateCenteredExplosion } from './templates/02-zentrierte-explosion.js';
-import { generateRingFormation } from './templates/03-ring-formation.js';
-import { generateChaosClusters } from './templates/04-chaos-cluster.js';
-import { generateVolcanicLand } from './templates/05-vulkan-land.js';
-import { generateFortress } from './templates/06-festung-mauern.js';
-import { generateVillage } from './templates/07-dorf.js';
-import { generateLandscape } from './templates/08-landschaft.js';
-import { generateSpiralGalaxy } from './templates/09-spiral-galaxie.js';
-import { generateUnderwaterWorld } from './templates/10-unterwasser-welt.js';
-import { generateCrystalCave } from './templates/11-kristall-hoehe.js';
-import { generateCyberpunkCity } from './templates/12-cyberpunk-stadt.js';
-import { generateMagicalForest } from './templates/13-magischer-wald.js';
-import { generateDesertOasis } from './templates/14-wuesten-oase.js';
-import { generateIcePalace } from './templates/15-eis-palast.js';
-import { generateVolcanicArchipelago } from './templates/16-vulkan-archipel.js';
-import { generateTimePortal } from './templates/17-zeit-portal.js';
-import { generateQuantumDimension } from './templates/18-quanten-dimension.js';
+import { generateRandomDistribution } from './maps/01-zufaellige-verteilung.js';
+import { generateCenteredExplosion } from './maps/02-zentrierte-explosion.js';
+import { generateRingFormation } from './maps/03-ring-formation.js';
+import { generateChaosClusters } from './maps/04-chaos-cluster.js';
+import { generateVolcanicLand } from './maps/05-vulkan-land.js';
+import { generateFortress } from './maps/06-festung-mauern.js';
+import { generateVillage } from './maps/07-dorf.js';
+import { generateLandscape } from './maps/08-landschaft.js';
+import { generateSpiralGalaxy } from './maps/09-spiral-galaxie.js';
+import { generateUnderwaterWorld } from './maps/10-unterwasser-welt.js';
+import { generateCrystalCave } from './maps/11-kristall-hoehe.js';
+import { generateCyberpunkCity } from './maps/12-cyberpunk-stadt.js';
+import { generateMagicalForest } from './maps/13-magischer-wald.js';
+import { generateDesertOasis } from './maps/14-wuesten-oase.js';
+import { generateIcePalace } from './maps/15-eis-palast.js';
+import { generateVolcanicArchipelago } from './maps/16-vulkan-archipel.js';
+import { generateTimePortal } from './maps/17-zeit-portal.js';
+import { generateQuantumDimension } from './maps/18-quanten-dimension.js';
 
 export interface MapTemplate {
     name: string;
