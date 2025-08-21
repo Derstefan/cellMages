@@ -8,6 +8,7 @@ export interface CellTypeData {
     maxAge: number; // Maximale Lebensdauer in Ticks
     description: string;
     color: [number, number, number]; // RGB-Farbe für den Display-Shader
+    dangerous: boolean; // Ob dieser Zelltyp gefährlich ist
 }
 
 // Interface für die gesamte Konfiguration
@@ -25,7 +26,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 0,
             "maxAge": 0,
             "description": "tot",
-            "color": [0.0, 0.0, 0.0] // Schwarz
+            "color": [0.0, 0.0, 0.0], // Schwarz
+            "dangerous": false
         },
         "FIRE": {
             "id": 1,
@@ -33,7 +35,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 1500,
             "description": "gas",
-            "color": [1.0, 0.5, 0.0] // Orange
+            "color": [1.0, 0.5, 0.0], // Orange
+            "dangerous": true
         },
         "WATER": {
             "id": 2,
@@ -41,7 +44,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 3000,
             "description": "flüssig",
-            "color": [0.0, 0.5, 1.0] // Blau
+            "color": [0.0, 0.5, 1.0], // Blau
+            "dangerous": false
         },
         "STEAM": {
             "id": 3,
@@ -49,7 +53,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 1000,
             "description": "gas",
-            "color": [0.7, 0.7, 0.7] // Grau
+            "color": [0.7, 0.7, 0.7], // Grau
+            "dangerous": false
         },
         "SAND": {
             "id": 4,
@@ -57,7 +62,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 5000,
             "description": "fest",
-            "color": [0.9, 0.8, 0.6] // Gelb/beige
+            "color": [0.9, 0.8, 0.6], // Gelb/beige
+            "dangerous": false
         },
         "WOOD": {
             "id": 5,
@@ -65,7 +71,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 8000,
             "description": "fest",
-            "color": [0.6, 0.4, 0.2] // Braun
+            "color": [0.6, 0.4, 0.2], // Braun
+            "dangerous": false
         },
         "STONE": {
             "id": 6,
@@ -73,7 +80,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 10000,
             "description": "fest",
-            "color": [0.4, 0.4, 0.4] // Dunkelgrau
+            "color": [0.4, 0.4, 0.4], // Dunkelgrau
+            "dangerous": false
         },
         "WIND": {
             "id": 7,
@@ -81,7 +89,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 800,
             "description": "gas",
-            "color": [0.8, 0.9, 1.0] // Hellblau/weiß
+            "color": [0.8, 0.9, 1.0], // Hellblau/weiß
+            "dangerous": false
         },
         "LAVA": {
             "id": 8,
@@ -89,7 +98,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 2000,
             "description": "flüssig",
-            "color": [1.0, 0.2, 0.0] // Rot-orange
+            "color": [1.0, 0.2, 0.0], // Rot-orange
+            "dangerous": true
         },
         "OIL": {
             "id": 9,
@@ -97,7 +107,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 4000,
             "description": "flüssig",
-            "color": [0.3, 0.2, 0.1] // Dunkelbraun
+            "color": [0.3, 0.2, 0.1], // Dunkelbraun
+            "dangerous": false
         },
         "SMOKE": {
             "id": 10,
@@ -105,7 +116,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 1200,
             "description": "gas",
-            "color": [0.2, 0.2, 0.2] // Dunkelgrau
+            "color": [0.2, 0.2, 0.2], // Dunkelgrau
+            "dangerous": false
         },
         "ICE": {
             "id": 11,
@@ -113,7 +125,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 6000,
             "description": "fest",
-            "color": [0.7, 0.9, 1.0] // Hellblau
+            "color": [0.7, 0.9, 1.0], // Hellblau
+            "dangerous": false
         },
         "DIRT": {
             "id": 12,
@@ -121,7 +134,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 4000,
             "description": "fest",
-            "color": [0.5, 0.3, 0.1] // Braun
+            "color": [0.5, 0.3, 0.1], // Braun
+            "dangerous": false
         },
         "METAL": {
             "id": 13,
@@ -129,7 +143,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 12000,
             "description": "fest",
-            "color": [0.8, 0.8, 0.8] // Silber
+            "color": [0.8, 0.8, 0.8], // Silber
+            "dangerous": false
         },
         "ACID": {
             "id": 14,
@@ -137,7 +152,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 2500,
             "description": "flüssig",
-            "color": [0.0, 1.0, 0.0] // Grün
+            "color": [0.0, 1.0, 0.0], // Grün
+            "dangerous": true
         },
         "MUD": {
             "id": 15,
@@ -145,7 +161,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 3500,
             "description": "flüssig",
-            "color": [0.4, 0.2, 0.1] // Dunkelbraun
+            "color": [0.4, 0.2, 0.1], // Dunkelbraun
+            "dangerous": false
         },
         "PLANT": {
             "id": 16,
@@ -153,7 +170,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 7000,
             "description": "fest",
-            "color": [0.2, 0.8, 0.2] // Grün
+            "color": [0.2, 0.8, 0.2], // Grün
+            "dangerous": false
         },
         "CRYSTAL": {
             "id": 17,
@@ -161,7 +179,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 9000,
             "description": "fest",
-            "color": [0.8, 0.2, 1.0] // Lila
+            "color": [0.8, 0.2, 1.0], // Lila
+            "dangerous": false
         },
         "ELECTRICITY": {
             "id": 18,
@@ -169,7 +188,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 600,
             "description": "gas",
-            "color": [1.0, 1.0, 0.0] // Gelb
+            "color": [1.0, 1.0, 0.0], // Gelb
+            "dangerous": true
         },
         "MAGMA": {
             "id": 19,
@@ -177,7 +197,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 3000,
             "description": "flüssig",
-            "color": [0.8, 0.1, 0.0] // Dunkelrot
+            "color": [0.8, 0.1, 0.0], // Dunkelrot
+            "dangerous": true
         },
         "VAPOR": {
             "id": 20,
@@ -185,7 +206,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 900,
             "description": "gas",
-            "color": [0.9, 0.9, 0.9] // Hellgrau
+            "color": [0.9, 0.9, 0.9], // Hellgrau
+            "dangerous": false
         },
         "CLAY": {
             "id": 21,
@@ -193,7 +215,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 6000,
             "description": "fest",
-            "color": [0.7, 0.4, 0.3] // Rotbraun
+            "color": [0.7, 0.4, 0.3], // Rotbraun
+            "dangerous": false
         },
         "GRANITE": {
             "id": 22,
@@ -201,7 +224,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 15000,
             "description": "fest",
-            "color": [0.5, 0.5, 0.5] // Grau
+            "color": [0.5, 0.5, 0.5], // Grau
+            "dangerous": false
         },
         "POISON": {
             "id": 23,
@@ -209,7 +233,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 2,
             "maxAge": 2000,
             "description": "flüssig",
-            "color": [0.1, 0.5, 0.1] // Dunkelgrün
+            "color": [0.1, 0.5, 0.1], // Dunkelgrün
+            "dangerous": true
         },
         "GOLD": {
             "id": 24,
@@ -217,7 +242,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 20000,
             "description": "fest",
-            "color": [1.0, 0.8, 0.0] // Gelb
+            "color": [1.0, 0.8, 0.0], // Gelb
+            "dangerous": false
         },
         "LIGHTNING": {
             "id": 25,
@@ -225,7 +251,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 400,
             "description": "gas",
-            "color": [1.0, 1.0, 0.5] // Hellgelb
+            "color": [1.0, 1.0, 0.5], // Hellgelb
+            "dangerous": true
         },
         "DIAMOND": {
             "id": 26,
@@ -233,7 +260,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 1,
             "maxAge": 30000,
             "description": "fest",
-            "color": [0.5, 0.8, 1.0] // Hellblau
+            "color": [0.5, 0.8, 1.0], // Hellblau
+            "dangerous": false
         },
         "PLASMA": {
             "id": 27,
@@ -241,7 +269,8 @@ export const cellTypesConfig: CellTypesConfig = {
             "type": 3,
             "maxAge": 1000,
             "description": "gas",
-            "color": [1.0, 0.5, 1.0] // Pink
+            "color": [1.0, 0.5, 1.0], // Pink
+            "dangerous": true
         }
     },
     "typeDescriptions": {
@@ -302,4 +331,17 @@ export function getTypeDescription(typeId: number): string {
 export function getMaxAge(cellTypeId: number): number {
     const cellType = getCellTypeData(cellTypeId);
     return cellType ? cellType.maxAge : 100; // Standard: 100 Ticks
+}
+
+// Hilfsfunktion zum Abrufen aller gefährlichen Zelltypen
+export function getDangerousCellTypes(): number[] {
+    return Object.values(cellTypesConfig.cellTypes)
+        .filter(cellType => cellType.dangerous)
+        .map(cellType => cellType.id);
+}
+
+// Hilfsfunktion zum Prüfen, ob ein Zelltyp gefährlich ist
+export function isCellTypeDangerous(cellTypeId: number): boolean {
+    const cellType = getCellTypeData(cellTypeId);
+    return cellType ? cellType.dangerous : false;
 }

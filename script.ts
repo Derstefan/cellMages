@@ -1,7 +1,7 @@
 // Import der State-Konstanten
-import { masses, type, colors, getMaxAge } from './cell-types-loader.js';
-import { SpellManager, type Cell } from './spells.js';
+import { masses, type, colors, getMaxAge, CELL_TYPES, getCellTypeName, getDangerousCellTypes } from './cell-types-loader.js';
 import { MapGenerator } from './mapGenerator.js';
+import { SpellManager } from './spells/index.js';
 
 // masses und type Arrays werden nur einmal beim Shader-Erstellen gesetzt
 
@@ -204,35 +204,7 @@ async function init(): Promise<void> {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[i], 0);
     }
 
-    // Zelltypen-Konstanten (28 Elemente)
-    const DEATH = 0;
-    const FIRE = 1;
-    const WATER = 2;
-    const STEAM = 3;
-    const SAND = 4;
-    const WOOD = 5;
-    const STONE = 6;
-    const WIND = 7;
-    const LAVA = 8;
-    const OIL = 9;
-    const SMOKE = 10;
-    const ICE = 11;
-    const DIRT = 12;
-    const METAL = 13;
-    const ACID = 14;
-    const MUD = 15;
-    const PLANT = 16;
-    const CRYSTAL = 17;
-    const ELECTRICITY = 18;
-    const MAGMA = 19;
-    const VAPOR = 20;
-    const CLAY = 21;
-    const GRANITE = 22;
-    const POISON = 23;
-    const GOLD = 24;
-    const LIGHTNING = 25;
-    const DIAMOND = 26;
-    const PLASMA = 27;
+    // Zelltypen werden aus dem cellTypesLoader importiert
 
     // Startzustand mit MapGenerator erstellen (Template 0: Zufällige Verteilung)
     const initialData = mapGenerator.getTemplate(5)?.generate(simWidth, simHeight) || new Uint8Array(simWidth * simHeight * 4);
@@ -242,10 +214,10 @@ async function init(): Promise<void> {
     let currentTextureIndex = 0;
     let lastUpdateTime = 0;
 
+    const dangerousTypes = getDangerousCellTypes();
     // Funktion zur Überprüfung gefährlicher Kollisionen
     function checkDangerousCollisions(wizard: Wizard, texture: WebGLTexture, gl: WebGL2RenderingContext, simWidth: number, simHeight: number): void {
-        // Gefährliche Zelltypen definieren (Feuer, Plasma, Lava)
-        const dangerousTypes = [FIRE, PLASMA, LAVA];
+        // Gefährliche Zelltypen aus dem cellTypesLoader laden
 
         // Framebuffer erstellen, um die Textur zu lesen
         const framebuffer = gl.createFramebuffer();
@@ -298,16 +270,7 @@ async function init(): Promise<void> {
         }
     }
 
-    // Hilfsfunktion um Zelltyp-Namen zu bekommen
-    function getCellTypeName(cellType: number): string {
-        const typeNames = [
-            'DEATH', 'FIRE', 'WATER', 'STEAM', 'SAND', 'WOOD', 'STONE', 'WIND',
-            'LAVA', 'OIL', 'SMOKE', 'ICE', 'DIRT', 'METAL', 'ACID', 'MUD',
-            'PLANT', 'CRYSTAL', 'ELECTRICITY', 'MAGMA', 'VAPOR', 'CLAY', 'GRANITE',
-            'POISON', 'GOLD', 'LIGHTNING', 'DIAMOND', 'PLASMA'
-        ];
-        return typeNames[cellType] || 'UNKNOWN';
-    }
+
 
     function render(time: number): void {
         time *= 0.001; // in Sekunden
